@@ -8,7 +8,7 @@ spatial:
   granularity: point
 temporal:
   start: 2009-04-18T11:29:00Z
-  end: 2026-12-08T07:59:41Z
+  end: 2026-12-09T08:41:40Z
   frequency: irregular
   timezone: America/La_Paz
 quality:
@@ -22,7 +22,7 @@ lineage:
     - name: Observatorio San Calixto
       url: http://www.sancalixto.org.bo
   version: 1.0.0
-  updated_at: '2026-12-09T01:58:38Z'
+  updated_at: '2026-12-09T18:09:11Z'
 ---
 
 # Sismología de Bolivia — Observatorio San Calixto
