@@ -1,0 +1,54 @@
+name: Validate ODKN Bundle
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-odkn:
+    name: Validación Determinística OKF v0.3 / ODKN v0.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repositorio sismos
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout herramientas ODKN (fuera del bundle)
+        run: |
+          git clone --depth 1 https://github.com/andres-chirinos/odkn.git /tmp/odkn
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias de validación (PyYAML + ODKN CLI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyyaml /tmp/odkn/usecases/odkn/python
+
+      - name: Gate 1 — Validación estricta OKF v0.3
+        run: |
+          python3 /tmp/odkn/skills/okf-generate/scripts/validate.py --strict .
+
+      - name: Gate 2 — Validación estricta ODKN v0.4 + crosswalks (salida exacta [])
+        run: |
+          output="$(odkn validate . --strict --check-crosswalk --json)"
+          echo "$output"
+          test "$output" = "[]"
+
+      - name: Gate 3 — Sincronización del índice de esquemas (variables/index.md)
+        run: |
+          odkn schema-index . --check
+
+      - name: Gate 4 — Verificación offline de confianza (perfil discovery)
+        run: |
+          odkn verify . --all --min-trust discovery --json

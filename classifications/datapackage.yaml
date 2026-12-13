@@ -1,0 +1,16 @@
+name: sismos-clasificaciones
+title: "Clasificaciones de Referencia — Sismología de Bolivia"
+description: "Tablas de clasificación controlada para profundidad focal sísmica y departamentos de Bolivia (ISO 3166-2:BO)."
+resources:
+  - name: profundidad_focal_categorias
+    path: profundidad_focal_categorias.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: profundidad_focal_categorias.schema.json
+  - name: departamentos_bolivia
+    path: departamentos_bolivia.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: departamentos_bolivia.schema.json

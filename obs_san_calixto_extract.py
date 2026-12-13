@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Extracción y actualización autónoma del catálogo de sismos del Observatorio San Calixto (Bolivia).
 
-Este script opera como pipeline soberano de extracción para el repositorio federado `sismos`,
-cumpliendo con la especificación de datos abiertos OKF / ODKF v0.2 del DataMesh.
+Este script opera como pipeline soberano de extracción para el repositorio `sismos`,
+cumpliendo con la especificación de datos abiertos ODKN v0.4 sobre OKF v0.3.
 """
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ import json
 import logging
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import warnings
@@ -332,8 +334,259 @@ def transform_dataset(
     return df[TARGET_COLUMNS]
 
 
-def sync_okf_metadata(df: pd.DataFrame, repo_dir: Path) -> None:
-    """Actualiza automáticamente los contratos OKF/ODKF v0.2 del repositorio con las métricas reales."""
+class _StringTimestampSafeLoader(yaml.SafeLoader):
+    """YAML SafeLoader que conserva marcas de tiempo RFC 3339 como cadenas."""
+
+
+_StringTimestampSafeLoader.yaml_implicit_resolvers = {
+    ch: [(tag, rx) for tag, rx in resolvers if tag != "tag:yaml.org,2002:timestamp"]
+    for ch, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+
+ODKN_TRACKED_ASSETS = (
+    "data/sismology.csv",
+    "data/sismology.parquet",
+    "data/datapackage.yaml",
+    "data/sismology.schema.json",
+)
+
+
+def _compute_file_integrity(file_path: Path) -> tuple[str, int]:
+    """Calcula el resumen SHA-256 hexadecimal en minúsculas y el tamaño en bytes de un archivo."""
+    hasher = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest(), os.path.getsize(file_path)
+
+
+def _update_odkn_asset_section_lines(
+    section_lines: list[str],
+    integrity_map: dict[str, tuple[str, int]],
+) -> list[str]:
+    """Actualiza sha256 y byte_size en elementos de lista YAML de distributions/metadata/contracts."""
+    if not section_lines or not integrity_map:
+        return section_lines
+
+    # Determinar el nivel de indentación de los elementos de lista ("- ...")
+    item_indent: int | None = None
+    for line in section_lines:
+        stripped = line.lstrip(" ")
+        if stripped.startswith("- "):
+            item_indent = len(line) - len(stripped)
+            break
+
+    if item_indent is None:
+        return section_lines
+
+    items: list[list[str]] = []
+    prefix_lines: list[str] = []
+    current_item: list[str] | None = None
+
+    for line in section_lines:
+        stripped = line.lstrip(" ")
+        indent = len(line) - len(stripped)
+        if stripped.startswith("- ") and indent == item_indent:
+            if current_item is not None:
+                items.append(current_item)
+            current_item = [line]
+        elif current_item is not None:
+            current_item.append(line)
+        else:
+            prefix_lines.append(line)
+
+    if current_item is not None:
+        items.append(current_item)
+
+    path_re = re.compile(r'^\s*(?:-\s+)?path:\s*[\'"]?([^\'"#\s]+)[\'"]?')
+    sha_re = re.compile(r'^(\s*(?:-\s+)?sha256:\s*)([\'"]?)([^\'"#\n]*)([\'"]?)(\s*(?:#.*)?)$')
+    size_re = re.compile(r'^(\s*(?:-\s+)?byte_size:\s*)(\d+)(\s*(?:#.*)?)$')
+
+    updated_items: list[list[str]] = []
+    for item_lines in items:
+        matched_asset: tuple[str, int] | None = None
+        for line in item_lines:
+            m_path = path_re.match(line)
+            if m_path:
+                norm_path = m_path.group(1).lstrip("/")
+                if norm_path in integrity_map:
+                    matched_asset = integrity_map[norm_path]
+                break
+
+        if matched_asset is None:
+            updated_items.append(item_lines)
+            continue
+
+        digest, byte_size = matched_asset
+        new_item_lines: list[str] = []
+        for line in item_lines:
+            m_sha = sha_re.match(line)
+            if m_sha:
+                new_item_lines.append(
+                    f"{m_sha.group(1)}{m_sha.group(2)}{digest}{m_sha.group(4)}{m_sha.group(5)}"
+                )
+                continue
+            m_size = size_re.match(line)
+            if m_size:
+                new_item_lines.append(f"{m_size.group(1)}{byte_size}{m_size.group(3)}")
+                continue
+            new_item_lines.append(line)
+        updated_items.append(new_item_lines)
+
+    result = list(prefix_lines)
+    for item_lines in updated_items:
+        result.extend(item_lines)
+    return result
+
+
+def _update_odkn_frontmatter_text(
+    fm_text: str,
+    start_iso: str,
+    end_iso: str,
+    integrity_map: dict[str, tuple[str, int]],
+) -> str:
+    """Actualiza de forma quirúrgica el frontmatter YAML de datasets/sismologia_bolivia.md.
+
+    Preserva formato, comentarios, orden de claves y nunca crea ni modifica `verified[]` ni `stale_after`.
+    """
+    lines = fm_text.splitlines()
+    out_lines: list[str] = []
+
+    in_x_odkn = False
+    x_odkn_child_indent: int | None = None
+    current_section: str | None = None
+    in_temporal = False
+    temporal_indent: int | None = None
+
+    start_re = re.compile(r'^(\s*start:\s*)([\'"]?)([^\'"#\n]*)([\'"]?)(\s*(?:#.*)?)$')
+    end_re = re.compile(r'^(\s*end:\s*)([\'"]?)([^\'"#\n]*)([\'"]?)(\s*(?:#.*)?)$')
+
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip(" "))
+
+        if stripped and not stripped.startswith("#"):
+            if indent == 0:
+                if stripped == "x-odkn:":
+                    in_x_odkn = True
+                    x_odkn_child_indent = None
+                    current_section = None
+                    in_temporal = False
+                    temporal_indent = None
+                else:
+                    in_x_odkn = False
+                    current_section = None
+                    in_temporal = False
+                    temporal_indent = None
+                out_lines.append(line)
+                i += 1
+                continue
+
+            if in_x_odkn:
+                if x_odkn_child_indent is None:
+                    x_odkn_child_indent = indent
+
+                if indent == x_odkn_child_indent:
+                    m_sec = re.match(r'^([A-Za-z0-9_-]+):\s*', stripped)
+                    current_section = m_sec.group(1) if m_sec else None
+                    in_temporal = False
+                    temporal_indent = None
+                    out_lines.append(line)
+                    i += 1
+
+                    if current_section in ("distributions", "metadata", "contracts"):
+                        sec_block: list[str] = []
+                        while i < n:
+                            next_line = lines[i]
+                            next_stripped = next_line.strip()
+                            next_indent = len(next_line) - len(next_line.lstrip(" "))
+                            if next_stripped and not next_stripped.startswith("#") and next_indent <= x_odkn_child_indent:
+                                break
+                            sec_block.append(next_line)
+                            i += 1
+                        out_lines.extend(_update_odkn_asset_section_lines(sec_block, integrity_map))
+                    continue
+
+                if current_section == "coverage":
+                    if stripped == "temporal:":
+                        in_temporal = True
+                        temporal_indent = indent
+                        out_lines.append(line)
+                        i += 1
+                        continue
+                    if in_temporal and temporal_indent is not None:
+                        if indent <= temporal_indent:
+                            in_temporal = False
+                            temporal_indent = None
+                        else:
+                            m_start = start_re.match(line)
+                            if m_start:
+                                quote = m_start.group(2) if m_start.group(2) in ("'", '"') else '"'
+                                out_lines.append(f"{m_start.group(1)}{quote}{start_iso}{quote}{m_start.group(5)}")
+                                i += 1
+                                continue
+                            m_end = end_re.match(line)
+                            if m_end:
+                                quote = m_end.group(2) if m_end.group(2) in ("'", '"') else '"'
+                                out_lines.append(f"{m_end.group(1)}{quote}{end_iso}{quote}{m_end.group(5)}")
+                                i += 1
+                                continue
+
+        out_lines.append(line)
+        i += 1
+
+    candidate_text = "\n".join(out_lines)
+
+    # Validar que el YAML resultante sea válido y tenga todos los campos sincronizados
+    parsed = yaml.load(candidate_text, Loader=_StringTimestampSafeLoader)
+    if not isinstance(parsed, dict):
+        raise ValueError("El frontmatter YAML actualizado no es un mapeo válido.")
+
+    needs_fallback = False
+    x_odkn = parsed.get("x-odkn")
+    if isinstance(x_odkn, dict):
+        coverage = x_odkn.get("coverage")
+        if isinstance(coverage, dict) and isinstance(coverage.get("temporal"), dict):
+            temporal = coverage["temporal"]
+            if temporal.get("start") != start_iso or temporal.get("end") != end_iso:
+                temporal["start"] = start_iso
+                temporal["end"] = end_iso
+                needs_fallback = True
+
+        for sec_name in ("distributions", "metadata", "contracts"):
+            entries = x_odkn.get(sec_name)
+            if not isinstance(entries, list):
+                continue
+            for entry in entries:
+                if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+                    continue
+                norm_path = entry["path"].lstrip("/")
+                if norm_path not in integrity_map:
+                    continue
+                digest, byte_size = integrity_map[norm_path]
+                if "sha256" in entry and entry["sha256"] != digest:
+                    entry["sha256"] = digest
+                    needs_fallback = True
+                if "byte_size" in entry and entry["byte_size"] != byte_size:
+                    entry["byte_size"] = byte_size
+                    needs_fallback = True
+
+    if needs_fallback:
+        return yaml.safe_dump(parsed, sort_keys=False, allow_unicode=True, width=4096).rstrip("\n")
+
+    return candidate_text
+
+
+def sync_odkn_metadata(df: pd.DataFrame, repo_dir: Path) -> None:
+    """Sincroniza metadatos ODKN v0.4 en datasets/sismologia_bolivia.md y .odkn/drift/.
+
+    Actualiza cobertura temporal (zona horaria Bolivia -04:00), integridad SHA-256 y byte_size
+    de los activos locales de Plano 0, preservando íntegramente el cuerpo Markdown y sin crear
+    ni modificar `verified[]` ni `stale_after` (ADR D10/D14).
+    """
     if df.empty or 'fecha_hora_registro' not in df.columns:
         return
 
@@ -341,68 +594,74 @@ def sync_okf_metadata(df: pd.DataFrame, repo_dir: Path) -> None:
     if valid_dates.empty:
         return
 
-    start_iso = valid_dates.min().strftime('%Y-%m-%dT%H:%M:%SZ')
-    end_iso = valid_dates.max().strftime('%Y-%m-%dT%H:%M:%SZ')
-    updated_at_str = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    if getattr(valid_dates.dt, "tz", None) is not None:
+        bolivia_tz = datetime.timezone(datetime.timedelta(hours=-4))
+        valid_dates = valid_dates.dt.tz_convert(bolivia_tz)
 
-    # Métricas espaciales
-    valid_lats = pd.to_numeric(df['latitud'], errors='coerce').dropna()
-    valid_lons = pd.to_numeric(df['longitud'], errors='coerce').dropna()
-    bbox = None
-    if not valid_lats.empty and not valid_lons.empty:
-        bbox = [
-            round(float(valid_lons.min()), 2),
-            round(float(valid_lats.min()), 2),
-            round(float(valid_lons.max()), 2),
-            round(float(valid_lats.max()), 2)
-        ]
+    start_iso = valid_dates.min().strftime('%Y-%m-%dT%H:%M:%S-04:00')
+    end_iso = valid_dates.max().strftime('%Y-%m-%dT%H:%M:%S-04:00')
 
-    # Completitud
-    completeness = round(float(len(valid_dates)) / float(len(df)), 2)
+    integrity_map: dict[str, tuple[str, int]] = {}
+    for rel_path in ODKN_TRACKED_ASSETS:
+        asset_path = repo_dir / rel_path
+        if asset_path.is_file():
+            try:
+                integrity_map[rel_path] = _compute_file_integrity(asset_path)
+            except Exception as e:
+                logging.warning("No se pudo calcular SHA-256/byte_size de %s: %s", asset_path, e)
 
-    # Actualizar datapackage.yaml exclusivamente en knowledge/
-    dp_paths = [
-        repo_dir / "knowledge" / "datapackage.yaml",
-    ]
-    for dp_path in dp_paths:
-        if not dp_path.exists():
-            continue
+    dataset_md = repo_dir / "datasets" / "sismologia_bolivia.md"
+    if dataset_md.is_file():
         try:
-            with open(dp_path, "r", encoding="utf-8") as f:
-                content = f.read()
-
-            # Sustitución limpia de temporal.start y temporal.end preservando comentarios/formato
-            content = re.sub(r'start:\s*[^\n]+', f'start: {start_iso}', content)
-            content = re.sub(r'end:\s*[^\n]+', f'end: {end_iso}', content)
-            content = re.sub(r'completeness:\s*[^\n]+', f'completeness: {completeness}', content)
-
-            with open(dp_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            logging.info("Metadatos actualizados en %s (cobertura: %s a %s)", dp_path.name, start_iso, end_iso)
+            content = dataset_md.read_text(encoding="utf-8")
+            fm_match = re.match(r'^---\r?\n(.*?)\r?\n(---\r?\n.*)\Z', content, flags=re.DOTALL)
+            if not fm_match:
+                logging.warning("Frontmatter YAML no encontrado en %s; omitiendo actualización.", dataset_md)
+            else:
+                fm_text = fm_match.group(1)
+                rest_text = fm_match.group(2)
+                updated_fm = _update_odkn_frontmatter_text(fm_text, start_iso, end_iso, integrity_map)
+                new_content = f"---\n{updated_fm}\n{rest_text}"
+                with open(dataset_md, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(new_content)
+                logging.info(
+                    "Metadatos ODKN actualizados en %s (cobertura: %s a %s, activos verificados: %d)",
+                    dataset_md.relative_to(repo_dir),
+                    start_iso,
+                    end_iso,
+                    len(integrity_map),
+                )
         except Exception as e:
-            logging.warning("No se pudo actualizar metadatos en %s: %s", dp_path, e)
+            logging.warning("No se pudo actualizar metadatos ODKN en %s: %s", dataset_md, e)
+    else:
+        logging.warning("Concepto Dataset no encontrado en %s; omitiendo actualización.", dataset_md)
 
-    # Actualizar index.md exclusivamente en knowledge/
-    index_paths = [
-        repo_dir / "knowledge" / "index.md",
-    ]
-    for idx_path in index_paths:
-        if not idx_path.exists():
-            continue
+    # Actualizar perfil de deriva en .odkn/drift/ si la CLI `odkn` está disponible
+    odkn_bin = shutil.which("odkn")
+    if odkn_bin:
         try:
-            with open(idx_path, "r", encoding="utf-8") as f:
-                content = f.read()
-
-            content = re.sub(r'start:\s*[^\n]+', f'start: {start_iso}', content)
-            content = re.sub(r'end:\s*[^\n]+', f'end: {end_iso}', content)
-            content = re.sub(r'completeness:\s*[^\n]+', f'completeness: {completeness}', content)
-            content = re.sub(r"updated_at:\s*'[^\n']+'", f"updated_at: '{updated_at_str}'", content)
-
-            with open(idx_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            logging.info("Frontmatter actualizado en %s", idx_path.name)
+            result = subprocess.run(
+                [odkn_bin, "profile", str(repo_dir)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode == 0:
+                logging.info("Perfil de deriva ODKN actualizado en .odkn/drift/: %s", result.stdout.strip())
+            else:
+                logging.warning(
+                    "odkn profile finalizó con código %d: %s",
+                    result.returncode,
+                    (result.stderr or result.stdout).strip(),
+                )
         except Exception as e:
-            logging.warning("No se pudo actualizar index en %s: %s", idx_path, e)
+            logging.warning("No se pudo ejecutar 'odkn profile': %s", e)
+    else:
+        logging.info("CLI 'odkn' no instalada en PATH; omitiendo actualización de .odkn/drift/.")
+
+
+# Alias de compatibilidad retroactiva
+sync_okf_metadata = sync_odkn_metadata
 
 
 def save_dataset(
@@ -442,7 +701,7 @@ def run_pipeline(
     workers: int = 6,
     update_metadata: bool = True
 ) -> pd.DataFrame:
-    """Ejecuta el pipeline completo de extracción soberana e integración OKF."""
+    """Ejecuta el pipeline completo de extracción soberana e integración ODKN v0.4."""
     if output_formats is None:
         output_formats = ["csv"]
 
@@ -474,6 +733,7 @@ def run_pipeline(
             break
 
         # En modo incremental, filtrar solo enlaces no registrados
+        data_to_enrich: list[dict[str, Any]] = []
         if mode == "incremental" and known_links:
             unseen_data = [row for row in data if row.get('enlace_detalle') not in known_links]
             if len(unseen_data) == 0:
@@ -521,12 +781,12 @@ def run_pipeline(
         save_dataset(final_df, output_dir, base_name, output_formats)
 
         if update_metadata:
-            sync_okf_metadata(final_df, REPO_ROOT)
+            sync_odkn_metadata(final_df, REPO_ROOT)
     elif mode == "full-refresh" and not existing_df.empty:
         final_df = existing_df
         save_dataset(final_df, output_dir, base_name, output_formats)
         if update_metadata:
-            sync_okf_metadata(final_df, REPO_ROOT)
+            sync_odkn_metadata(final_df, REPO_ROOT)
     else:
         logging.info("Sin registros nuevos detectados. El catálogo ya se encuentra actualizado.")
         final_df = existing_df
@@ -536,7 +796,7 @@ def run_pipeline(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Extractor soberano de sismología de Bolivia (Observatorio San Calixto) para DataMesh."
+        description="Extractor soberano de sismología de Bolivia (Observatorio San Calixto) en formato ODKN v0.4."
     )
     parser.add_argument(
         "--mode",
@@ -577,7 +837,7 @@ def main() -> None:
     parser.add_argument(
         "--no-metadata-update",
         action="store_true",
-        help="Desactivar sincronización automática de datapackage.yaml e index.md"
+        help="Desactivar sincronización automática de datasets/sismologia_bolivia.md y .odkn/drift/"
     )
 
     args = parser.parse_args()

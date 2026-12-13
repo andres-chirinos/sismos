@@ -1,0 +1,22 @@
+name: sismos
+title: "Sismología de Bolivia — Observatorio San Calixto"
+description: "Catálogo abierto de eventos sísmicos registrados en Bolivia y su entorno regional por el Observatorio San Calixto (OSC), con coordenadas epicentrales WGS84, profundidad focal y magnitud en escala Richter."
+licenses:
+  - name: CC-BY-4.0
+    title: "Creative Commons Attribution 4.0 International"
+    path: "https://creativecommons.org/licenses/by/4.0/"
+sources:
+  - title: "Observatorio San Calixto (OSC)"
+    path: "https://www.osc.org.bo/"
+resources:
+  - name: sismology
+    path: sismology.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismology.schema.json
+  - name: sismology_parquet
+    path: sismology.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismology.schema.json

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código ISO 3166-2:BO del departamento de Bolivia.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^BO-[BCHLNOPST]$"
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Nombre oficial del departamento de Bolivia.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código ISO 3166-1 alfa-2 del país padre (BO).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Fecha de inicio de vigencia del código territorial (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fecha de fin de vigencia del código territorial (vacío si permanece vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas de referencia sobre el código territorial departamental.",
+      "constraints": {
+        "required": false
+      }
+    }
+  ],
+  "primaryKey": [
+    "code"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

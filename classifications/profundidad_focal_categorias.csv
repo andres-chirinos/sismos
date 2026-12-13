@@ -1,0 +1,4 @@
+code,label,parent_code,valid_from,valid_to,notes
+superficial,Sismo superficial (< 70 km),,2009-04-18,,Hipocentro a menos de 70 km de profundidad; mayor potencial destructivo en superficie.
+intermedio,Sismo intermedio (70 a < 300 km),,2009-04-18,,Hipocentro entre 70 km y 299.9 km; predominante en la subducción de la placa de Nazca bajo el altiplano boliviano.
+profundo,Sismo profundo (>= 300 km),,2009-04-18,,Hipocentro a 300 km o más de profundidad (hasta ~700 km en la zona de Wadati-Benioff).

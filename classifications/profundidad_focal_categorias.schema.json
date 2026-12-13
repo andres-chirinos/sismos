@@ -1,0 +1,65 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código canónico de la categoría de profundidad focal.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "enum": [
+          "superficial",
+          "intermedio",
+          "profundo"
+        ]
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Etiqueta descriptiva de la categoría de profundidad focal.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código de la categoría padre (vacío para categorías de nivel raíz).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Fecha de inicio de vigencia de la categoría (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fecha de fin de vigencia de la categoría (vacío si permanece vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas técnicas sobre el rango de profundidad focal y contexto tectónico.",
+      "constraints": {
+        "required": false
+      }
+    }
+  ],
+  "primaryKey": [
+    "code"
+  ],
+  "missingValues": [
+    ""
+  ]
+}
