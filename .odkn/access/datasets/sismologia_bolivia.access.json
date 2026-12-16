@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/sismologia_bolivia",
+  "resources": [
+    {
+      "id": "sismology-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismology.parquet",
+      "contract_ref": "data/sismology.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": ["sql-filter", "column-projection", "aggregation"],
+      "max_bytes_hint": 5242880
+    },
+    {
+      "id": "sismology-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismology.csv",
+      "contract_ref": "data/sismology.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": ["sql-filter", "streaming-csv"],
+      "max_bytes_hint": 10485760
+    }
+  ]
+}

@@ -30,7 +30,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Ejecutar extracción incremental y sincronización OKF
+      - name: Instalar CLI odkn (opcional para .odkn/drift)
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/andres-chirinos/odkn.git /tmp/odkn
+          pip install /tmp/odkn/usecases/odkn/python
+
+      - name: Ejecutar extracción incremental y sincronización ODKN
         id: run_extraction
         run: |
           python obs_san_calixto_extract.py --mode incremental --format csv,parquet
@@ -40,11 +46,17 @@ jobs:
         run: |
           git config --global user.email "bot@datosbolivia.org"
           git config --global user.name "datamesh-bot"
-          echo "has_changes=$(git status --porcelain | wc -l)" >> $GITHUB_OUTPUT
+          echo "has_changes=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
 
       - name: Commit y push
         if: steps.git-status.outputs.has_changes != '0'
         run: |
-          git add data/sismology.csv data/sismology.parquet knowledge/datapackage.yaml knowledge/index.md
-          git commit -m "chore(data): sincronización incremental de eventos sísmicos y metadatos OKF"
-          git push origin main
+          paths=(data/sismology.csv data/sismology.parquet datasets/sismologia_bolivia.md)
+          if [ -d ".odkn/drift" ]; then
+            paths+=(.odkn/drift)
+          fi
+          git add -- "${paths[@]}"
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): sincronización incremental de eventos sísmicos y metadatos ODKN"
+            git push origin main
+          fi
