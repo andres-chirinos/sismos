@@ -56,15 +56,15 @@ x-odkn:
         freshness: "P1D"
   distributions:
     - path: /data/sismology.csv
-      sha256: b3fac21de956a4d81e9d5952b0784456f5750d6af56dab5139f80057300fcd1c
+      sha256: d5ac6eb1add98e9f84b06fe7dbbacdd070b431ff88f706ef8ab3d6d44002b2a2
       media_type: text/csv
       format: csv
-      byte_size: 2170752
+      byte_size: 2171323
     - path: /data/sismology.parquet
-      sha256: a89b87801859730ce287ce4154fbac2c8b7f9eec88c6e9364890974fcdc85889
+      sha256: 7ed0977de223a0e9fb4c015888c80590cbb5848cc7a4778bd5fac9900e2711ff
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 350817
+      byte_size: 350581
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.osc.org.bo"
