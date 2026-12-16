@@ -37,7 +37,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-04-18T11:29:00-04:00"
-      end: "2026-12-11T22:20:12-04:00"
+      end: "2026-12-15T14:47:03-04:00"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-69.64, -22.90, -57.45, -9.67]
   metadata:
@@ -56,15 +56,15 @@ x-odkn:
         freshness: "P1D"
   distributions:
     - path: /data/sismology.csv
-      sha256: e4c1362cb624d775f15d2876eb70a535675cb3892df33d9f622f3597056e36bd
+      sha256: b3fac21de956a4d81e9d5952b0784456f5750d6af56dab5139f80057300fcd1c
       media_type: text/csv
       format: csv
-      byte_size: 2169078
+      byte_size: 2170752
     - path: /data/sismology.parquet
-      sha256: 58813a3c0c9eb9bbb982acd3828631957a40561832665ab294d9d7e19f86765d
+      sha256: a89b87801859730ce287ce4154fbac2c8b7f9eec88c6e9364890974fcdc85889
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 350265
+      byte_size: 350817
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.osc.org.bo"
