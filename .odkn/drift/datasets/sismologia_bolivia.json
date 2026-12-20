@@ -1,19 +1,19 @@
 {
-  "checked_at": "2026-12-19T19:55:21Z",
+  "checked_at": "2026-12-20T20:12:53Z",
   "concept_id": "datasets/sismologia_bolivia",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 2173552,
+        "byte_size": 2174128,
         "observed_temporal": {
-          "end": "2026-12-19T00:19:09Z",
+          "end": "2026-12-20T10:55:11Z",
           "start": "2009-04-18T11:29:00Z"
         },
-        "profiled_at": "2026-12-19T19:55:21Z",
-        "row_count": 4772
+        "profiled_at": "2026-12-20T20:12:53Z",
+        "row_count": 4773
       },
       "target_ref": "data/sismology.csv",
-      "target_sha256": "4ffb39aa0fb5bb15024d1f53319ac8a35729946d81fa7c1f9ff050a82ef033da"
+      "target_sha256": "28f87858cc80a31c456066cc26b35682bc5c63f756930cbfcdf654f44200032b"
     }
   ],
   "evidence_class": "observed_attestation",

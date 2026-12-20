@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-19T19:55:21Z",
+  "checked_at": "2026-12-20T20:12:53Z",
   "concept_id": "classifications/profundidad_focal_categorias",
   "distributions": [
     {
       "observed_profile": {
         "byte_size": 499,
-        "profiled_at": "2026-12-19T19:55:21Z",
+        "profiled_at": "2026-12-20T20:12:53Z",
         "row_count": 3
       },
       "target_ref": "classifications/profundidad_focal_categorias.csv",
