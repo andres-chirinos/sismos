@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-21T12:06:56Z",
+  "checked_at": "2026-12-21T23:10:23Z",
   "concept_id": "classifications/departamentos_bolivia",
   "distributions": [
     {
       "observed_profile": {
         "byte_size": 671,
-        "profiled_at": "2026-12-21T12:06:56Z",
+        "profiled_at": "2026-12-21T23:10:23Z",
         "row_count": 9
       },
       "target_ref": "classifications/departamentos_bolivia.csv",
