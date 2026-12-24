@@ -1,0 +1,33 @@
+---
+type: Variable
+title: "Fecha y Hora de Origen UTC (`fecha_hora_utc`)"
+description: "Marca temporal de origen en UTC (YYYY-MM-DD HH:MM:SS) utilizada como eje de sincronización y triangulación multiagencia en International Seismological Centre (ISC)."
+resource: "/data/datapackage.yaml#fdsn_events/fecha_hora_utc"
+tags:
+  - variable
+  - isc
+  - "TLP:CLEAR"
+sources:
+  - id: contrato-dp
+    resource: "/data/datapackage.yaml"
+    title: "Data Package de Sismología Cuadrante Bolivia — ISC Bulletin Relocalizado (Global)"
+  - id: fuente-oficial
+    resource: "https://www.isc.ac.uk/iscbulletin/"
+    title: "International Seismological Centre (ISC)"
+generated:
+  by: "antigravity/odkn-v0.4"
+  at: "2026-12-24T23:32:02Z"
+x-odkn:
+  relations:
+    - predicate: skos:related
+      path: /datasets/eventos_sismicos.md
+---
+
+# Fecha y Hora de Origen UTC (`fecha_hora_utc`)
+
+Constituye la columna temporal canónica única del esquema tabular para compatibilidad con `odkn profile` y sirve como eje principal de emparejamiento espacio-temporal con los demás bundles del catálogo.[^fuente-oficial]
+
+El tipo físico, formato y restricciones residen exclusivamente en [`fdsn_events.schema.json`](../data/fdsn_events.schema.json).[^contrato-dp]
+
+[^contrato-dp]: Contrato físico del paquete en `/data/datapackage.yaml`.
+[^fuente-oficial]: International Seismological Centre (ISC), https://www.isc.ac.uk/iscbulletin/.

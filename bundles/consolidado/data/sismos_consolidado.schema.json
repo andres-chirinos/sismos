@@ -1,0 +1,328 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "evento_consolidado_id",
+      "type": "string",
+      "description": "Identificador determinístico único del evento sísmico físico consolidado.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "fecha_hora_utc",
+      "type": "datetime",
+      "format": "%Y-%m-%d %H:%M:%S",
+      "description": "Fecha y hora de origen UTC de la solución hipocentral preferida (único campo datetime del esquema).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fecha_hora_bolivia",
+      "type": "string",
+      "description": "Fecha y hora local de Bolivia (America/La_Paz, UTC-4) en formato YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "en_bolivia_bbox",
+      "type": "boolean",
+      "description": "Indica si el epicentro preferido cae dentro del recuadro nacional de Bolivia [-69.64, -22.90, -57.45, -9.67].",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "region_referencia",
+      "type": "string",
+      "description": "Descripción geográfica preferida del epicentro (priorizando denominación local OSC cuando existe).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "latitud_preferida",
+      "type": "number",
+      "description": "Latitud WGS84 de la solución hipocentral preferida según jerarquía científica.",
+      "constraints": {
+        "required": true,
+        "minimum": -28.0,
+        "maximum": -5.0
+      }
+    },
+    {
+      "name": "longitud_preferida",
+      "type": "number",
+      "description": "Longitud WGS84 de la solución hipocentral preferida según jerarquía científica.",
+      "constraints": {
+        "required": true,
+        "minimum": -75.0,
+        "maximum": -52.0
+      }
+    },
+    {
+      "name": "profundidad_preferida_km",
+      "type": "number",
+      "description": "Profundidad focal (km) de la solución preferida.",
+      "constraints": {
+        "required": false,
+        "minimum": -10,
+        "maximum": 800
+      }
+    },
+    {
+      "name": "agencia_hipocentro_preferida",
+      "type": "string",
+      "description": "Código de la agencia seleccionada como referencia hipocentral.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "magnitud_preferida",
+      "type": "number",
+      "description": "Magnitud de la solución preferida (priorizando Mw de Global CMT/GFZ/USGS cuando existe).",
+      "constraints": {
+        "required": false,
+        "minimum": -2,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "tipo_magnitud_preferida",
+      "type": "string",
+      "description": "Escala de la magnitud preferida (Mw, mb, ML, etc.).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "agencia_magnitud_preferida",
+      "type": "string",
+      "description": "Código de la agencia seleccionada para la magnitud preferida.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "latitud_consenso",
+      "type": "number",
+      "description": "Promedio aritmético multiagencia de latitud WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -28.0,
+        "maximum": -5.0
+      }
+    },
+    {
+      "name": "longitud_consenso",
+      "type": "number",
+      "description": "Promedio aritmético multiagencia de longitud WGS84.",
+      "constraints": {
+        "required": true,
+        "minimum": -75.0,
+        "maximum": -52.0
+      }
+    },
+    {
+      "name": "profundidad_consenso_km",
+      "type": "number",
+      "description": "Promedio aritmético multiagencia de profundidad focal (km).",
+      "constraints": {
+        "required": false,
+        "minimum": -10,
+        "maximum": 800
+      }
+    },
+    {
+      "name": "magnitud_consenso",
+      "type": "number",
+      "description": "Promedio aritmético multiagencia de magnitud reportada.",
+      "constraints": {
+        "required": false,
+        "minimum": -2,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "std_latitud",
+      "type": "number",
+      "description": "Desviación estándar poblacional de latitud entre agencias (grados; nula si solo 1 registro).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "std_longitud",
+      "type": "number",
+      "description": "Desviación estándar poblacional de longitud entre agencias (grados).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "std_profundidad_km",
+      "type": "number",
+      "description": "Desviación estándar poblacional de profundidad entre agencias (km).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "std_magnitud",
+      "type": "number",
+      "description": "Desviación estándar poblacional de magnitud entre agencias.",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "max_distancia_epicentral_km",
+      "type": "number",
+      "description": "Distancia Haversine máxima (km) entre el epicentro consenso y la solución más alejada del clúster.",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "categoria_profundidad_estandar",
+      "type": "string",
+      "description": "Categoría estándar (<70 superficial, 70–<300 intermedio, >=300 profundo, o sin_dato_numerico).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "superficial",
+          "intermedio",
+          "profundo",
+          "sin_dato_numerico"
+        ]
+      }
+    },
+    {
+      "name": "categoria_profundidad_osc_2026",
+      "type": "string",
+      "description": "Categoría leyenda OSC 2026 (<=75 superficial, 75–350 intermedio, >350 profundo, o sin_dato_numerico).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "superficial",
+          "intermedio",
+          "profundo",
+          "sin_dato_numerico"
+        ]
+      }
+    },
+    {
+      "name": "mw_gcmt",
+      "type": "number",
+      "description": "Magnitud de momento Mw del Global CMT Project cuando el evento cuenta con tensor de momento.",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "strike_1",
+      "type": "integer",
+      "description": "Rumbo (strike) del primer plano nodal (Global CMT, 0–360°).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 360
+      }
+    },
+    {
+      "name": "dip_1",
+      "type": "integer",
+      "description": "Buzamiento (dip) del primer plano nodal (Global CMT, 0–90°).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "rake_1",
+      "type": "integer",
+      "description": "Deslizamiento (rake) del primer plano nodal (Global CMT, -180 a 180°).",
+      "constraints": {
+        "required": false,
+        "minimum": -180,
+        "maximum": 180
+      }
+    },
+    {
+      "name": "intensidad_mm_osc",
+      "type": "string",
+      "description": "Intensidad Mercalli Modificada reportada por el OSC cuando el evento cuenta con registro boliviano.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "n_fuentes",
+      "type": "integer",
+      "description": "Número de agencias/bundles distintos que confirman el evento físico.",
+      "constraints": {
+        "required": true,
+        "minimum": 1
+      }
+    },
+    {
+      "name": "n_registros_origen",
+      "type": "integer",
+      "description": "Número total de registros fuente agrupados (incluye eventuales duplicados internos OSC).",
+      "constraints": {
+        "required": true,
+        "minimum": 1
+      }
+    },
+    {
+      "name": "fuentes_lista",
+      "type": "string",
+      "description": "Lista ordenada separada por coma de los códigos de agencia concordantes (ej. emsc,gfz,osc,usgs).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "subagencias_contribuyentes",
+      "type": "string",
+      "description": "Subagencias regionales contribuyentes reportadas dentro de EMSC/ISC/etc. (ej. CSN, GUC, LIM, SJA).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "licencias_involucradas",
+      "type": "string",
+      "description": "Lista ordenada de licencias SPDX presentes entre las fuentes del evento.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "atribucion_fuentes",
+      "type": "string",
+      "description": "Trazabilidad compacta de agencias e identificadores fuente (AGENCIA:ID | ...); los textos institucionales y plantillas URL residen en classifications/agencias_atribucion.csv.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": [
+    "evento_consolidado_id"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

@@ -1,0 +1,164 @@
+# Catálogo raíz multi-bundle ODKN v0.4 — Sismología en el Cuadrante de Bolivia
+# Cada subcarpeta listada en `bundles:` es un paquete de conocimiento ODKN v0.4 / OKF v0.3
+# completamente autónomo, versionable, empaquetable (`odkn pack`) y validable de forma
+# independiente con los 5 gates determinísticos.
+
+catalog_version: "1.0"
+schema_profile: "ODKN v0.4 / OKF v0.3"
+repository: "https://github.com/andres-chirinos/sismos"
+spatial_quadrant_bolivia:
+  name: "Cuadrante ampliado de Bolivia y países limítrofes"
+  bbox_wgs84: [-75.0, -28.0, -52.0, -5.0] # [min_lon, min_lat, max_lon, max_lat]
+  bolivia_reference_bbox_wgs84: [-69.64, -22.90, -57.45, -9.67]
+  crs: "EPSG:4326"
+temporal_scope_start: "2009-01-01"
+
+bundles:
+  - id: osc
+    title: "Observatorio San Calixto (OSC, Bolivia)"
+    subpath: "bundles/osc"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/osc/"
+    role: "source"
+    coverage: "Nacional (Bolivia y zona de frontera)"
+    country_or_region: "BO"
+    license: "CC-BY-4.0"
+    status: "suspended_automation"
+    extraction_mode: "manual_authorized_only"
+    source_url: "https://osc.org.bo/"
+    attribution: "Observatorio San Calixto (OSC, Bolivia), https://osc.org.bo/"
+    notes: >-
+      Extracción automatizada suspendida desde 2026-12-24 por Términos y Condiciones de Uso de
+      osc.org.bo (2026-12-21, §3 y §5). Se conservan íntegros el histórico congelado Joomla
+      (sismology_historica) y la instantánea del portal WordPress v2 (sismology, preliminar,
+      estaciones, helicorders, publicaciones y glosario). Requiere permiso por escrito de
+      osc@osc.org.bo para sincronización manual.
+
+  - id: usgs
+    title: "USGS ComCat — U.S. Geological Survey"
+    subpath: "bundles/usgs"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/usgs/"
+    role: "source"
+    coverage: "Internacional (EE. UU. / Global)"
+    country_or_region: "US / Global"
+    license: "CC0-1.0"
+    status: "active"
+    extraction_mode: "live_fdsnws"
+    source_url: "https://earthquake.usgs.gov/fdsnws/event/1/query"
+    attribution: "U.S. Geological Survey (USGS) Earthquake Hazards Program — ComCat (Dominio Público, CC0-1.0)"
+
+  - id: emsc
+    title: "EMSC / CSEM — European-Mediterranean Seismological Centre"
+    subpath: "bundles/emsc"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/emsc/"
+    role: "source"
+    coverage: "Internacional (Europa / Global con contribuciones CSN, IGP, INPRES)"
+    country_or_region: "EU / Global"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "live_fdsnws"
+    source_url: "https://www.seismicportal.eu/fdsnws/event/1/query"
+    attribution: "European-Mediterranean Seismological Centre (EMSC/CSEM), SeismicPortal FDSNWS (CC-BY-4.0), incluyendo contribuciones regionales (CSN, IGP, INPRES)"
+
+  - id: gfz
+    title: "GFZ GEOFON + IPOC CX — Helmholtz-Zentrum Potsdam"
+    subpath: "bundles/gfz"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/gfz/"
+    role: "source"
+    coverage: "Internacional (Alemania / Red Andina IPOC CX)"
+    country_or_region: "DE / Andes Centrales"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "live_fdsnws"
+    source_url: "https://geofon.gfz.de/fdsnws/event/1/query"
+    attribution: "GFZ German Research Centre for Geosciences — GEOFON Program & IPOC CX Network (CC-BY-4.0)"
+
+  - id: usp_br
+    title: "USP IAG / RSBR — Centro de Sismologia da Universidade de São Paulo"
+    subpath: "bundles/usp_br"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/usp_br/"
+    role: "source"
+    coverage: "Regional (Brasil / Cuenca Amazónica y Sudamérica)"
+    country_or_region: "BR"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "live_fdsnws"
+    source_url: "https://moho.iag.usp.br/fdsnws/event/1/query"
+    attribution: "Centro de Sismologia, Instituto de Astronomia, Geofísica e Ciências Atmosféricas (IAG/USP) — Rede Sismográfica Brasileira (RSBR)"
+
+  - id: isc
+    title: "ISC — International Seismological Centre Bulletin"
+    subpath: "bundles/isc"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/isc/"
+    role: "source"
+    coverage: "Internacional (Reino Unido / Boletín científico revisado multiagencia)"
+    country_or_region: "GB / Global"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "live_fdsnws"
+    source_url: "https://www.isc.ac.uk/fdsnws/event/1/query"
+    attribution: "International Seismological Centre (ISC), On-line Bulletin, https://doi.org/10.31905/D808B830 (CC-BY-4.0), integrando reportes de GUC, LIM, SJA, USP y OSC"
+
+  - id: gcmt
+    title: "Global CMT — Centroid Moment Tensor Project"
+    subpath: "bundles/gcmt"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/gcmt/"
+    role: "source"
+    coverage: "Internacional (EE. UU. / Tensores de momento Mw y mecanismos focales)"
+    country_or_region: "US / Global"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "live_bulk_ndk"
+    source_url: "https://www.globalcmt.org/CMTfiles.html"
+    attribution: "Global Centroid-Moment-Tensor (GCMT) Project — Ekström, Nettles & Dziewoński (2012), Phys. Earth Planet. Inter. 200-201:1-9"
+
+  - id: csn_cl
+    title: "CSN Chile Relocalizado (Zenodo 13146436)"
+    subpath: "bundles/csn_cl"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/csn_cl/"
+    role: "source"
+    coverage: "Regional (Chile / Norte Grande y frontera andina con Bolivia)"
+    country_or_region: "CL"
+    license: "CC-BY-4.0"
+    status: "frozen_snapshot"
+    extraction_mode: "zenodo_static"
+    source_url: "https://zenodo.org/records/13146436"
+    attribution: "Centro Sismológico Nacional (CSN, Universidad de Chile) / Catálogo Relocalizado Zenodo 13146436 (CC-BY-4.0)"
+
+  - id: consolidado
+    title: "Catálogo Sísmico Consolidado y Triangulado — Cuadrante Bolivia"
+    subpath: "bundles/consolidado"
+    base_uri: "https://github.com/andres-chirinos/sismos/bundles/consolidado/"
+    role: "consolidated_master"
+    coverage: "Consolidado multiagencia (8 bundles fuente en [-75, -28, -52, -5])"
+    country_or_region: "BO + Región Andino-Amazónica"
+    license: "CC-BY-4.0"
+    status: "active"
+    extraction_mode: "derived_consolidation"
+    source_url: "https://github.com/andres-chirinos/sismos/tree/main/bundles/consolidado"
+    attribution: "Consolidación multiagencia con atribución obligatoria a OSC, USGS, EMSC/CSEM, GFZ GEOFON/IPOC, USP IAG/RSBR, ISC, Global CMT y CSN Chile (más subagencias IGP/LIM e INPRES/SJA)"
+    upstream_bundles:
+      - osc
+      - usgs
+      - emsc
+      - gfz
+      - usp_br
+      - isc
+      - gcmt
+      - csn_cl
+
+indirect_regional_coverage:
+  - id: igp_pe
+    agency: "Instituto Geofísico del Perú (IGP / código LIM)"
+    country: "PE"
+    current_coverage: "Indirecta vía bundles/emsc y bundles/isc (preservada en columna subagencias_contribuyentes)"
+    reason_no_direct_bundle: >-
+      El recurso principal CKAN (catalogo1960_2023.xlsx en datosabiertos.gob.pe) devolvió
+      HTTP 404 y licencia no especificada durante la auditoría técnica de 2026-12-24.
+      Listo para incorporar como bundle independiente cuando cuente con endpoint abierto estable y licencia explícita.
+  - id: inpres_ar
+    agency: "Instituto Nacional de Prevención Sísmica (INPRES / código SJA)"
+    country: "AR"
+    current_coverage: "Indirecta vía bundles/emsc y bundles/isc (preservada en columna subagencias_contribuyentes)"
+    reason_no_direct_bundle: >-
+      Sin endpoint FDSNWS público verificado; sus reportes regionales se preservan y atribuyen
+      a través de las soluciones integradas por EMSC e ISC.

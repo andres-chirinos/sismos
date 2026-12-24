@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/sismos_fuentes_enlace",
+  "resources": [
+    {
+      "id": "sismos_fuentes_enlace-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismos_fuentes_enlace.parquet",
+      "contract_ref": "data/sismos_fuentes_enlace.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 10485760
+    },
+    {
+      "id": "sismos_fuentes_enlace-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismos_fuentes_enlace.csv",
+      "contract_ref": "data/sismos_fuentes_enlace.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 31399280
+    }
+  ]
+}

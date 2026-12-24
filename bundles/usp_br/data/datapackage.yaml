@@ -1,0 +1,21 @@
+name: sismos-usp_br
+title: "Sismología Cuadrante Bolivia — Centro de Sismologia da USP / RSBR (Brasil)"
+description: "Catálogo sísmico regional abierto del Centro de Sismologia da Universidade de São Paulo (IAG-USP / RSBR FDSNWS) en el cuadrante extendido de Bolivia [-75.0, -28.0, -52.0, -5.0]."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://www.fdsn.org/datacenters/detail/USP/"
+sources:
+  - title: "Centro de Sismologia da Universidade de São Paulo (IAG-USP) / RSBR"
+    path: "https://moho.iag.usp.br/rq/event"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json

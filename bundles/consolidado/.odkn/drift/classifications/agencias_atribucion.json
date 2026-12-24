@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-24T23:43:06Z",
+  "concept_id": "classifications/agencias_atribucion",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 2669,
+        "profiled_at": "2026-12-24T23:43:06Z",
+        "row_count": 8
+      },
+      "target_ref": "classifications/agencias_atribucion.csv",
+      "target_sha256": "8e0e5e8c5ebaea1d0485ce74e361e38b01da338c7f6aad47f042605293b3128a"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

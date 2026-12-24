@@ -12,9 +12,9 @@ permissions:
 
 jobs:
   validate-odkn:
-    name: Validación Determinística OKF v0.3 / ODKN v0.4
+    name: Validación Multi-Bundle OKF v0.3 / ODKN v0.4
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout repositorio sismos
         uses: actions/checkout@v4
@@ -35,38 +35,61 @@ jobs:
           python -m pip install --upgrade pip
           pip install pyyaml /tmp/odkn/usecases/odkn/python
 
-      - name: Gate 1 — Validación estricta OKF v0.3
+      - name: Verificar manifiesto raíz bundles.yaml y cobertura de subcarpetas
         run: |
-          python3 /tmp/odkn/skills/okf-generate/scripts/validate.py --strict .
-
-      - name: Gate 2 — Validación estricta ODKN v0.4 + crosswalks (salida exacta [])
-        run: |
-          output="$(odkn validate . --strict --check-crosswalk --json)"
-          echo "$output"
-          test "$output" = "[]"
-
-      - name: Gate 3 — Sincronización del índice de esquemas (variables/index.md)
-        run: |
-          odkn schema-index . --check
-
-      - name: Gate 4 — Verificación offline de confianza (perfil discovery)
-        run: |
-          odkn verify . --all --min-trust discovery --json
-
-      - name: Gate 5 — Empaquetado offline determinístico y límites (< 2,000 archivos, < 50 MiB)
-        run: |
-          trap 'rm -f /tmp/sismos_bundle.tar.gz' EXIT
-          odkn pack . -o /tmp/sismos_bundle.tar.gz
           python3 - <<'PY'
-          import tarfile
-          with tarfile.open("/tmp/sismos_bundle.tar.gz", "r:gz") as tf:
+          from pathlib import Path
+          import yaml
+
+          manifest = yaml.safe_load(Path("bundles.yaml").read_text(encoding="utf-8"))
+          declared = {b["subpath"] for b in manifest["bundles"]}
+          on_disk = {f"bundles/{p.name}" for p in Path("bundles").iterdir() if p.is_dir() and not p.name.startswith(".")}
+          assert declared == on_disk, f"Mismatch between bundles.yaml ({sorted(declared)}) and disk ({sorted(on_disk)})"
+          print(f"Manifiesto verificado: {len(declared)} bundles -> {sorted(declared)}")
+          PY
+
+      - name: Gates 1–5 sobre todos los bundles ODKN v0.4 del catálogo
+        run: |
+          set -euo pipefail
+          BUNDLES=$(python3 -c 'import yaml; m=yaml.safe_load(open("bundles.yaml")); print("\n".join(b["subpath"] for b in m["bundles"]))')
+          for bundle in $BUNDLES; do
+            slug="$(basename "$bundle")"
+            tar_path="/tmp/odkn_${slug}.tar.gz"
+            echo "=================================================================="
+            echo "Validando bundle: ${bundle}"
+            echo "=================================================================="
+
+            echo "[Gate 1] OKF v0.3 strict (${bundle})"
+            python3 /tmp/odkn/skills/okf-generate/scripts/validate.py --strict "$bundle"
+
+            echo "[Gate 2] ODKN v0.4 strict + crosswalks (${bundle})"
+            output="$(odkn validate "$bundle" --strict --check-crosswalk --json)"
+            echo "$output"
+            test "$output" = "[]"
+
+            echo "[Gate 3] Sincronización de variables/index.md (${bundle})"
+            odkn schema-index "$bundle" --check
+
+            echo "[Gate 4] Verificación offline de confianza (${bundle})"
+            odkn verify "$bundle" --all --min-trust discovery --json
+
+            echo "[Gate 5] Empaquetado offline determinístico y límites (${bundle})"
+            rm -f "$tar_path"
+            odkn pack "$bundle" -o "$tar_path"
+            python3 - "$tar_path" "$bundle" <<'PY'
+          import sys, tarfile
+          tar_path, bundle = sys.argv[1], sys.argv[2]
+          with tarfile.open(tar_path, "r:gz") as tf:
               members = [m for m in tf.getmembers() if m.isfile()]
               count = len(members)
               total_bytes = sum(m.size for m in members)
-          print(f"tarball files={count} total_bytes={total_bytes} ({total_bytes / (1024*1024):.2f} MiB)")
-          assert count < 2000, f"Exceeded 2,000 files cap: {count}"
-          assert total_bytes < 52428800, f"Exceeded 50 MiB cap: {total_bytes}"
+          print(f"[{bundle}] tarball files={count} total_bytes={total_bytes} ({total_bytes / (1024*1024):.2f} MiB)")
+          assert count < 2000, f"[{bundle}] Exceeded 2,000 files cap: {count}"
+          assert total_bytes < 52428800, f"[{bundle}] Exceeded 50 MiB cap: {total_bytes}"
           PY
-          output="$(odkn validate /tmp/sismos_bundle.tar.gz --strict --check-crosswalk --json)"
-          echo "$output"
-          test "$output" = "[]"
+            tar_out="$(odkn validate "$tar_path" --strict --check-crosswalk --json)"
+            echo "$tar_out"
+            test "$tar_out" = "[]"
+            rm -f "$tar_path"
+          done
+          echo "Todos los bundles del catálogo aprobaron los 5 gates determinísticos."

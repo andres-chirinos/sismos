@@ -1,0 +1,21 @@
+name: sismos-usgs
+title: "Sismología Cuadrante Bolivia — USGS ComCat (EE.UU.)"
+description: "Catálogo sísmico abierto del U.S. Geological Survey (USGS ComCat FDSNWS) en el cuadrante extendido de Bolivia [-75.0, -28.0, -52.0, -5.0] desde 2009."
+licenses:
+  - name: CC0-1.0
+    path: "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+sources:
+  - title: "U.S. Geological Survey (USGS) — Earthquake Hazards Program"
+    path: "https://earthquake.usgs.gov/fdsnws/event/1/"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json

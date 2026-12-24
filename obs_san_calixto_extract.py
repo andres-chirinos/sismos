@@ -44,6 +44,7 @@ logging.basicConfig(
 )
 
 REPO_ROOT = Path(__file__).resolve().parent
+OSC_BUNDLE_ROOT = REPO_ROOT / "bundles" / "osc"
 BASE_URL = "https://osc.org.bo"
 LEGACY_DETAIL_TEMPLATE = "https://www.osc.org.bo/index.php?option=com_content&view=article&id=50&ID={id_evento}"
 AJAX_URL = f"{BASE_URL}/wp-admin/admin-ajax.php"
@@ -2107,7 +2108,7 @@ def parse_datasets_arg(raw: str) -> list[str]:
 def run_pipeline(
     mode: str = "incremental",
     max_pages: int = 0,
-    output_dir: Path = REPO_ROOT / "data",
+    output_dir: Path = OSC_BUNDLE_ROOT / "data",
     base_name: str = "sismology",
     output_formats: list[str] | None = None,
     workers: int = 4,
@@ -2178,11 +2179,11 @@ def run_pipeline(
             )
 
         if update_metadata and results:
-            if output_dir.resolve() != (REPO_ROOT / "data").resolve():
+            if output_dir.resolve() != (OSC_BUNDLE_ROOT / "data").resolve():
                 logging.warning(
                     "Omitiendo sync_odkn_metadata(): --data-dir (%s) difiere de %s.",
                     output_dir.resolve(),
-                    (REPO_ROOT / "data").resolve(),
+                    (OSC_BUNDLE_ROOT / "data").resolve(),
                 )
             else:
                 sync_frames = dict(results)
@@ -2193,7 +2194,7 @@ def run_pipeline(
                     )
                     sync_frames.pop("sismology", None)
                 if sync_frames:
-                    sync_odkn_metadata(sync_frames, REPO_ROOT)
+                    sync_odkn_metadata(sync_frames, OSC_BUNDLE_ROOT)
     finally:
         _close_all_sessions()
 
@@ -2213,8 +2214,8 @@ def main() -> None:
     parser.add_argument(
         "--data-dir",
         type=str,
-        default=str(REPO_ROOT / "data"),
-        help="Directorio de destino para los artefactos de datos (por defecto 'data/').",
+        default=str(OSC_BUNDLE_ROOT / "data"),
+        help="Directorio de destino para los artefactos de datos (por defecto 'bundles/osc/data/').",
     )
     parser.add_argument(
         "--base-name",

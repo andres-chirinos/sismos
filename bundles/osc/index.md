@@ -4,7 +4,7 @@ title: "Sismología de Bolivia — Observatorio San Calixto"
 description: "Paquete abierto y autoexplicativo de sismología de Bolivia del Observatorio San Calixto (2009–2026): línea base histórica Joomla, portal activo WordPress, detecciones preliminares, estaciones, helicorders, publicaciones y glosario bajo OKF v0.3 y ODKN v0.4."
 license: "CC-BY-4.0"
 x-odkn:
-  base_uri: https://github.com/andres-chirinos/sismos/
+  base_uri: https://github.com/andres-chirinos/sismos/bundles/osc/
   tlp_ceiling: "TLP:CLEAR"
   prefixes:
     dct: http://purl.org/dc/terms/

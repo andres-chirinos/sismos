@@ -1,0 +1,21 @@
+name: sismos-isc
+title: "Sismología Cuadrante Bolivia — ISC Bulletin Relocalizado (Global)"
+description: "Boletín sísmico global relocalizado del International Seismological Centre (ISC FDSNWS) integrando >130 agencias mundiales y regionales en [-75.0, -28.0, -52.0, -5.0] para M >= 3.5."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://www.fdsn.org/datacenters/detail/ISC/"
+sources:
+  - title: "International Seismological Centre (ISC)"
+    path: "https://www.isc.ac.uk/iscbulletin/"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json

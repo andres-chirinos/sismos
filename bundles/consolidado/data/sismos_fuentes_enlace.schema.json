@@ -1,0 +1,152 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "evento_consolidado_id",
+      "type": "string",
+      "description": "Clave foránea hacia sismos_consolidado.evento_consolidado_id.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "agencia_codigo",
+      "type": "string",
+      "description": "Código canónico de la agencia fuente (clave foránea hacia classifications/agencias_atribucion.csv).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "evento_id_agencia",
+      "type": "string",
+      "description": "Identificador nativo del evento en la agencia fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fecha_hora_utc",
+      "type": "datetime",
+      "format": "%Y-%m-%d %H:%M:%S",
+      "description": "Fecha y hora UTC reportada originalmente por esta agencia.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "latitud",
+      "type": "number",
+      "description": "Latitud WGS84 original de esta agencia.",
+      "constraints": {
+        "required": true,
+        "minimum": -28.0,
+        "maximum": -5.0
+      }
+    },
+    {
+      "name": "longitud",
+      "type": "number",
+      "description": "Longitud WGS84 original de esta agencia.",
+      "constraints": {
+        "required": true,
+        "minimum": -75.0,
+        "maximum": -52.0
+      }
+    },
+    {
+      "name": "profundidad_km",
+      "type": "number",
+      "description": "Profundidad focal original de esta agencia (km).",
+      "constraints": {
+        "required": false,
+        "minimum": -10,
+        "maximum": 800
+      }
+    },
+    {
+      "name": "magnitud",
+      "type": "number",
+      "description": "Magnitud original de esta agencia.",
+      "constraints": {
+        "required": false,
+        "minimum": -2,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "tipo_magnitud",
+      "type": "string",
+      "description": "Escala de magnitud original.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "autor_solucion",
+      "type": "string",
+      "description": "Autor o red de cálculo reportado por la fuente.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "contribuyente_original",
+      "type": "string",
+      "description": "Agencia contribuyente original reportada (ej. CSN, GUC, LIM, SJA).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "delta_segundos_consenso",
+      "type": "number",
+      "description": "Diferencia absoluta en segundos respecto a la hora UTC preferida del evento consolidado.",
+      "constraints": {
+        "required": true,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "distancia_consenso_km",
+      "type": "number",
+      "description": "Distancia Haversine (km) entre el epicentro de esta agencia y el epicentro consenso.",
+      "constraints": {
+        "required": true,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "es_hipocentro_preferido",
+      "type": "boolean",
+      "description": "Verdadero si esta solución fue seleccionada como hipocentro preferido del evento.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "es_magnitud_preferida",
+      "type": "boolean",
+      "description": "Verdadero si esta solución fue seleccionada como magnitud preferida del evento.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "licencia_origen",
+      "type": "string",
+      "description": "Licencia SPDX de la fuente original.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": [
+    "evento_consolidado_id",
+    "agencia_codigo",
+    "evento_id_agencia"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

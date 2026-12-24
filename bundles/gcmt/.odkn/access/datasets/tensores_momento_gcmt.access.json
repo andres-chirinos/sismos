@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/tensores_momento_gcmt",
+  "resources": [
+    {
+      "id": "gcmt-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/gcmt_moment_tensors.parquet",
+      "contract_ref": "data/gcmt_moment_tensors.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 5242880
+    },
+    {
+      "id": "gcmt-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/gcmt_moment_tensors.csv",
+      "contract_ref": "data/gcmt_moment_tensors.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 10485760
+    }
+  ]
+}

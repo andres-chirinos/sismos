@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/eventos_sismicos",
+  "resources": [
+    {
+      "id": "gfz-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/fdsn_events.parquet",
+      "contract_ref": "data/fdsn_events.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 5242880
+    },
+    {
+      "id": "gfz-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/fdsn_events.csv",
+      "contract_ref": "data/fdsn_events.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 10485760
+    }
+  ]
+}

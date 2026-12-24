@@ -6,8 +6,9 @@ name: Update Sismología Bolivia (Suspendido — Solo Manual Autorizado)
 #         automatizada de datos sin permiso previo por escrito del Observatorio San Calixto.
 # Contacto oficial OSC: osc@osc.org.bo
 #
-# Para futuras fuentes abiertas con APIs FDSN/CC-BY/Dominio Público en el cuadrante
-# cercano a Bolivia, consulte: rules/federacion_fuentes_triangulacion_bolivia.md
+# Para fuentes abiertas activas con APIs FDSN/CC-BY/Dominio Público en el cuadrante
+# cercano a Bolivia, consulte: bundles.yaml, .github/workflows/update-open-sources.yml
+# y bundles/osc/rules/federacion_fuentes_triangulacion_bolivia.md
 # ==============================================================================
 on:
   workflow_dispatch:
@@ -93,7 +94,7 @@ jobs:
         continue-on-error: true
         run: |
           if command -v odkn >/dev/null 2>&1; then
-            odkn profile . --json
+            odkn profile bundles/osc --json
           else
             echo "odkn CLI no disponible; omitiendo odkn profile"
           fi
@@ -105,36 +106,36 @@ jobs:
           git config --global user.name "datamesh-bot"
           echo "has_changes=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
 
-      - name: Commit y push (solo archivos activos; nunca sismology_historica)
+      - name: Commit y push (solo archivos activos en bundles/osc; nunca sismology_historica)
         if: steps.git-status.outputs.has_changes != '0'
         env:
           SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
         run: |
           paths=(
-            data/sismology.csv
-            data/sismology.parquet
-            data/sismology_preliminar.csv
-            data/sismology_preliminar.parquet
-            data/registros_helicorders.csv
-            data/registros_helicorders.parquet
-            data/publicaciones_osc.csv
-            data/publicaciones_osc.parquet
-            data/estaciones_sismicas.csv
-            data/estaciones_sismicas.parquet
-            data/glosario_sismico.csv
-            data/glosario_sismico.parquet
-            datasets/sismologia_bolivia.md
-            datasets/sismologia_preliminar.md
-            datasets/registros_helicorders.md
-            datasets/publicaciones_osc.md
-            datasets/estaciones_sismicas.md
-            datasets/glosario_sismico.md
+            bundles/osc/data/sismology.csv
+            bundles/osc/data/sismology.parquet
+            bundles/osc/data/sismology_preliminar.csv
+            bundles/osc/data/sismology_preliminar.parquet
+            bundles/osc/data/registros_helicorders.csv
+            bundles/osc/data/registros_helicorders.parquet
+            bundles/osc/data/publicaciones_osc.csv
+            bundles/osc/data/publicaciones_osc.parquet
+            bundles/osc/data/estaciones_sismicas.csv
+            bundles/osc/data/estaciones_sismicas.parquet
+            bundles/osc/data/glosario_sismico.csv
+            bundles/osc/data/glosario_sismico.parquet
+            bundles/osc/datasets/sismologia_bolivia.md
+            bundles/osc/datasets/sismologia_preliminar.md
+            bundles/osc/datasets/registros_helicorders.md
+            bundles/osc/datasets/publicaciones_osc.md
+            bundles/osc/datasets/estaciones_sismicas.md
+            bundles/osc/datasets/glosario_sismico.md
           )
-          if [ -d ".odkn/drift" ]; then
-            paths+=(.odkn/drift)
+          if [ -d "bundles/osc/.odkn/drift" ]; then
+            paths+=(bundles/osc/.odkn/drift)
           fi
           git add -- "${paths[@]}"
           if ! git diff --cached --quiet; then
-            git commit -m "chore(data): sincronización incremental (${SELECTED_DATASETS}) de catálogos OSC y metadatos ODKN"
+            git commit -m "chore(osc): sincronización manual autorizada (${SELECTED_DATASETS}) de catálogos OSC y metadatos ODKN"
             git push origin main
           fi

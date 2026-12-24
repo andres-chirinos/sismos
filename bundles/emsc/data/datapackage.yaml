@@ -1,0 +1,21 @@
+name: sismos-emsc
+title: "Sismología Cuadrante Bolivia — EMSC / CSEM SeismicPortal (Europa)"
+description: "Catálogo sísmico abierto del European-Mediterranean Seismological Centre (EMSC/CSEM FDSNWS, CC-BY-4.0) en el cuadrante extendido de Bolivia [-75.0, -28.0, -52.0, -5.0] para M >= 3.0."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://creativecommons.org/licenses/by/4.0/"
+sources:
+  - title: "European-Mediterranean Seismological Centre (EMSC / CSEM)"
+    path: "https://www.seismicportal.eu/fdsn-wsevent.html"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json
