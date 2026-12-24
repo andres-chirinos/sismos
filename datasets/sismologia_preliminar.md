@@ -39,14 +39,12 @@ x-odkn:
     temporal:
       start: "2026-08-20T19:05:13Z"
       end: "2026-12-23T09:11:11Z"
-      accrual_periodicity: "PT12H"
+      accrual_periodicity: null
     spatial_bbox: [-88.45, -40.94, -62.82, -15.86]
   contracts:
     - path: /data/sismology_preliminar.schema.json
       sha256: 16e15af345ddb297c03fa11d7f9928f23c2d16c6c63ef8506aba08951462cafd
       standard: tableschema/2.0
-      sla:
-        freshness: "P1D"
   distributions:
     - path: /data/sismology_preliminar.csv
       sha256: d403bbefb2c898b664811d64c5c50586987f788673820c9d5d0925fe8cd7e9e5
@@ -80,6 +78,8 @@ x-odkn:
 # Detecciones Sísmicas Preliminares (`auto_bul`)
 
 Serie acumulativa (*append-only*) de detecciones automáticas **no revisadas** publicadas por el Observatorio San Calixto (OSC) bajo la etiqueta `PRELIMINAR` en `https://osc.org.bo/detalle-auto/?ID=<id_preliminar>`.[^osc-auto-bul][^migracion-wp] El conjunto actual contiene `44` registros (`ID=1..49`, con huecos de numeración en `[18, 19, 20, 21, 48]`), abarcando desde `2026-08-20 19:05:13` hasta `2026-12-23 09:11:11` UTC (`2026-08-20 15:05:13` a `2026-12-23 05:11:11` hora local `America/La_Paz`).[^contrato-dp]
+
+> **Estado de sincronización (`2026-12-24`):** **extracción automatizada suspendida** (`accrual_periodicity: null`) por los Términos de Uso del OSC (`2026-12-21`, `§3`/`§5`), pendiente de autorización previa por escrito (`osc@osc.org.bo`).
 
 ## Política *Append-Only* y Uso Analítico
 

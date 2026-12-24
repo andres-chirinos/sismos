@@ -41,14 +41,12 @@ x-odkn:
     temporal:
       start: "2026-12-16"
       end: "2026-12-24"
-      accrual_periodicity: "PT12H"
+      accrual_periodicity: null
     spatial_bbox: [-68.60, -19.15, -60.07, -15.99]
   contracts:
     - path: /data/registros_helicorders.schema.json
       sha256: 3e2ae7bff7893aa6d634be1081b1e98284d2331fc6e8ac098bef874ac9853cc9
       standard: tableschema/2.0
-      sla:
-        freshness: "P1D"
   distributions:
     - path: /data/registros_helicorders.csv
       sha256: 1ef6c2f0dcc214de1906b5004c39dcf94d6984b6636d0016cde8dcb361536f3c
@@ -81,7 +79,7 @@ x-odkn:
 
 Bitácora acumulativa (*append-only*) de metadatos HTTP (`url_gif`, `http_status`, `content_length_bytes`, `content_type`, `last_modified`) de los sismogramas diarios en formato GIF publicados por el Observatorio San Calixto (OSC) para sus `17` estaciones permanentes.[^osc-helis][^contrato-dp] No se almacenan archivos GIF binarios en este repositorio.
 
-El snapshot actual abarca `137` registros entre el `2026-12-16` y el `2026-12-24` (todos con respuesta `HTTP 200`, `image/gif`, volumen acumulado en servidor de `23,860,150` bytes / `22.75 MiB`). El portal mantiene una ventana móvil estándar de `8` días por estación; excepcionalmente, `SOEV` sirve un noveno día (`2026-12-16`, `Last-Modified: Fri, 18 Dec 2026 01:03:46 GMT`).[^migracion-wp] La sincronización se ejecuta cada `12` horas (`PT12H`).
+El snapshot actual abarca `137` registros entre el `2026-12-16` y el `2026-12-24` (todos con respuesta `HTTP 200`, `image/gif`, volumen acumulado en servidor de `23,860,150` bytes / `22.75 MiB`). El portal mantiene una ventana móvil estándar de `8` días por estación; excepcionalmente, `SOEV` sirve un noveno día (`2026-12-16`, `Last-Modified: Fri, 18 Dec 2026 01:03:46 GMT`).[^migracion-wp] **La sincronización automatizada queda suspendida desde el `2026-12-24`** (`accrual_periodicity: null`) a la espera de permiso previo por escrito del OSC.
 
 ## Aviso Legal, Términos de Uso del OSC (2026-12-21) y Propuesta de Almacenamiento
 

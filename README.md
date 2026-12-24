@@ -36,12 +36,13 @@ En diciembre de 2026, tras la migración del sitio web del OSC desde Joomla haci
 
 ---
 
-## Aviso de Atribución y Términos de Uso del OSC (`2026-12-21`)
+## Aviso de Atribución, Términos de Uso del OSC (`2026-12-21`) y Suspensión de Extracción Automatizada
 
-Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.org.bo/terminos-y-condiciones-de-uso/`[^osc-terminos] restringen en su sección **§3** el *scraping masivo no autorizado o extracción automatizada de datos sin permiso previo por escrito* e incluyen expresamente los *helicorders* bajo propiedad intelectual institucional en su sección **§5** (permitiendo visualización personal/no comercial y cita académica o periodística con atribución, y descarga sin alterar de boletines, informes y material de prevención).
+Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.org.bo/terminos-y-condiciones-de-uso/`[^osc-terminos] prohíben en su sección **§3** el *scraping masivo no autorizado o extracción automatizada de datos sin permiso previo por escrito* e incluyen expresamente los *helicorders* bajo propiedad intelectual institucional en su sección **§5**.
 
+- **Extracción automatizada suspendida desde `2026-12-24`:** se eliminó el `cron` programado en [`.github/workflows/update-sismos.yml`](.github/workflows/update-sismos.yml), se fijó `accrual_periodicity: null` en los datasets del OSC y se añadió una compuerta *fail-closed* (`confirm_osc_written_permission` en CI y `--confirm-osc-authorization` en `obs_san_calixto_extract.py`) que impide toda descarga automatizada sin permiso previo por escrito de `osc@osc.org.bo`.
 - Este repositorio **siempre atribuye al Observatorio San Calixto** como fuente oficial y **no redistribuye archivos PDF ni imágenes GIF binarias**.
-- Antes de habilitar cualquier archivado automatizado externo de sismogramas GIF en un PR futuro, se recomienda gestionar permiso previo por escrito ante el OSC (`osc@osc.org.bo`).
+- **Continuidad abierta mediante federación multiagencia:** para seguimiento continuo y triangulación sísmica en el cuadrante cercano a Bolivia (`[-75.0, -28.0, -52.0, -5.0]`), consulte [`rules/federacion_fuentes_triangulacion_bolivia.md`](rules/federacion_fuentes_triangulacion_bolivia.md) y [`computations/triangulacion_multiagencia_bolivia.md`](computations/triangulacion_multiagencia_bolivia.md) (bundles ODKN hermanos sobre APIs abiertas FDSNWS / CC BY 4.0 / Dominio Público: USGS, EMSC, GFZ GEOFON, ISC, Global CMT, USP/RSBR Brasil, IGP Perú, CSN Chile e INPRES Argentina).
 
 ---
 
@@ -50,12 +51,12 @@ Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.
 | Dataset | Estado | Filas actuales | Cobertura / Alcance |
 | :--- | :--- | ---: | :--- |
 | [`sismologia_bolivia_historica`](datasets/sismologia_bolivia_historica.md) | **Congelado** (Joomla `2b1b2d1`) | `4,777` | `ID=1..5602`, `2009-04-18` a `2026-12-21` (preserva `responsable`, `referencias`, `[5537, 5539]` y `4,529` filas `>= 3` dec). |
-| [`sismologia_bolivia`](datasets/sismologia_bolivia.md) | Activo (`PT12H`) | `4,812` | `ID=1..5605`, UTC `2009-04-18` a `2026-12-23` (añade `intensidad_mm`, `fecha_hora_utc`, `68/68` informes FK y tildes reparadas). |
-| [`sismologia_preliminar`](datasets/sismologia_preliminar.md) | Activo *append-only* (`PT12H`) | `44` | `auto_bul` `ID=1..49` (huecos `[18,19,20,21,48]`), UTC `2026-08-20` a `2026-12-23`. |
-| [`estaciones_sismicas`](datasets/estaciones_sismicas.md) | Activo semanal (`P7D`) | `17` | Red permanente OSC con `6` prefijos FDSN `CHA_NET_LOC` (sin fotos binarias en Git). |
-| [`registros_helicorders`](datasets/registros_helicorders.md) | Activo *append-only* (`PT12H`) | `137` | Metadatos HTTP de GIF diarios (`2026-12-16` a `2026-12-24`, `22.75 MiB` en origen; `SOEV` sirve 9 días). |
-| [`publicaciones_osc`](datasets/publicaciones_osc.md) | Activo (`PT12H`) | `214` | PDFs sísmicos HTTP `200` (`478.63 MiB` en origen): `128` mensuales, `68` informes, `10` anuales, `4` especiales y `4` normativa/prevención (excluye `politicas_prevencion.pdf`). |
-| [`glosario_sismico`](datasets/glosario_sismico.md) | Activo semanal (`P7D`) | `72` | `17` pestañas alfabéticas de `/cultura/` (Tab `D`: `2` términos), reflejadas en `concepts/`. |
+| [`sismologia_bolivia`](datasets/sismologia_bolivia.md) | Snapshot OSC (**automatización suspendida**) | `4,812` | `ID=1..5605`, UTC `2009-04-18` a `2026-12-23` (añade `intensidad_mm`, `fecha_hora_utc`, `68/68` informes FK y tildes reparadas). |
+| [`sismologia_preliminar`](datasets/sismologia_preliminar.md) | Snapshot *append-only* (**automatización suspendida**) | `44` | `auto_bul` `ID=1..49` (huecos `[18,19,20,21,48]`), UTC `2026-08-20` a `2026-12-23`. |
+| [`estaciones_sismicas`](datasets/estaciones_sismicas.md) | Snapshot (**automatización suspendida**) | `17` | Red permanente OSC con `6` prefijos FDSN `CHA_NET_LOC` (sin fotos binarias en Git). |
+| [`registros_helicorders`](datasets/registros_helicorders.md) | Snapshot *append-only* (**automatización suspendida**) | `137` | Metadatos HTTP de GIF diarios (`2026-12-16` a `2026-12-24`, `22.75 MiB` en origen; `SOEV` sirve 9 días). |
+| [`publicaciones_osc`](datasets/publicaciones_osc.md) | Snapshot (**automatización suspendida**) | `214` | PDFs sísmicos HTTP `200` (`478.63 MiB` en origen): `128` mensuales, `68` informes, `10` anuales, `4` especiales y `4` normativa/prevención (excluye `politicas_prevencion.pdf`). |
+| [`glosario_sismico`](datasets/glosario_sismico.md) | Snapshot (**automatización suspendida**) | `72` | `17` pestañas alfabéticas de `/cultura/` (Tab `D`: `2` términos), reflejadas en `concepts/`. |
 
 > **Nota sobre precisión de coordenadas:** En el nuevo portal WordPress **se preservan `3–4` decimales en el archivo `2009–2026-11`** (`4,562` filas en `sismology` activo y `4,529` en `sismology_historica`, incluidos `ID=367` y `ID=368` con 4 decimales en latitud: `-21.0489, -67.438`). La pérdida a `2` decimales ocurre principalmente en los eventos recientes de **diciembre de 2026** (`21` de `29` filas en `2026-12`, incluidos `ID>=5583`). Consulte [`rules/migracion_portal_wordpress_2026.md`](rules/migracion_portal_wordpress_2026.md).
 
@@ -64,7 +65,7 @@ Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.
 ## Arquitectura de Cuatro Planos (ODKN v0.4 sobre OKF v0.3)
 
 - **Plano 0 — Contratos y distribuciones (`data/`, `classifications/`, `crosswalks/`):** `7` pares CSV + Parquet con `7` Table Schemas Frictionless v2 y [`data/datapackage.yaml`](data/datapackage.yaml), más `4` clasificaciones controladas y `1` crosswalk XKOS (`profundidad_70_300_a_osc_75_350`).
-- **Plano 1 — Grafo semántico OKF v0.3:** [`index.md`](index.md), [`log.md`](log.md), `7` [`datasets/`](datasets/index.md), `77` conceptos en [`concepts/`](concepts/index.md) (`7` nucleares + los `72` términos del glosario A–Z, con `profundidad_focal` y `amenaza_sismica` fusionados), `13` [`variables/`](variables/index.md) Contract-First DRY, `4` [`rules/`](rules/index.md) y `4` [`computations/`](computations/index.md) DuckDB.
+- **Plano 1 — Grafo semántico OKF v0.3:** [`index.md`](index.md), [`log.md`](log.md), `7` [`datasets/`](datasets/index.md), `77` conceptos en [`concepts/`](concepts/index.md) (`7` nucleares + los `72` términos del glosario A–Z, con `profundidad_focal` y `amenaza_sismica` fusionados), `13` [`variables/`](variables/index.md) Contract-First DRY, `5` [`rules/`](rules/index.md) y `5` [`computations/`](computations/index.md) DuckDB.
 - **Plano 2 — Sidecars ODKN v0.4 (`.odkn/`):** `7` descriptores `.odkn/access/datasets/*.access.json` (`0.4`), `7` políticas `.odkn/policy/datasets/*.policy.json` (`0.3`, `authoritative: false`, `L0`, `TLP:CLEAR`) y perfiles de deriva `.odkn/drift/` generados por `odkn profile`.[^odkn-spec]
 - **Plano 3 — Empaquetado offline determinístico:** Compatible con `odkn pack` (`< 2,000` archivos, `< 50 MiB`), `odkn verify` y `odkn mcp serve`.[^odkn-spec]
 
@@ -83,13 +84,13 @@ Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.
 ├── classifications/                            # Plano 0+1: 4 clasificaciones (departamentos, profundidad estándar, OSC 2026, tipos publicación)
 ├── crosswalks/                                 # Plano 0+1: profundidad_70_300_a_osc_75_350 (pesos geométricos de referencia)
 ├── variables/                                  # Plano 1: 13 variables Contract-First + Schema Index automático
-├── computations/                               # Plano 1: 4 consultas DuckDB (unión 4,814, cruce preliminares, resumen anual, filtro Bolivia)
-├── rules/                                      # Plano 1: 4 reglas (regímenes históricos, deduplicación, umbrales 2026, migración WP 2026)
+├── computations/                               # Plano 1: 5 consultas DuckDB (unión 4,814, cruce preliminares, resumen anual, filtro Bolivia, triangulación multiagencia)
+├── rules/                                      # Plano 1: 5 reglas (regímenes históricos, deduplicación, umbrales 2026, migración WP 2026, federación multiagencia)
 ├── .odkn/                                      # Plano 2: access/ (7), policy/ (7), drift/
 ├── .github/workflows/
-│   ├── update-sismos.yml                       # Extracción cada 12h (default) + domingos (all); nunca toca sismology_historica
+│   ├── update-sismos.yml                       # Cron suspendido (2026-12-24); solo workflow_dispatch con confirmación explícita de permiso OSC
 │   └── validate-odkn.yml                       # Compuertas CI determinísticas Gates 1–5
-├── obs_san_calixto_extract.py                  # Extractor WordPress OSC y sincronizador sync_odkn_metadata()
+├── obs_san_calixto_extract.py                  # Extractor WordPress OSC (con compuerta --confirm-osc-authorization) y sync_odkn_metadata()
 └── requirements.txt                            # Dependencias Python 3.12+
 ```
 
@@ -103,6 +104,7 @@ En cumplimiento de **Contract-First DRY**, este documento no duplica tablas de c
 - **[`cruce_preliminares_vs_validados.md`](computations/cruce_preliminares_vs_validados.md):** Emparejamiento espacio-temporal Haversine (`$ventana_segundos = 120`, `$radio_km = 50.0`) entre `sismology_preliminar.parquet` (`44`) y `sismology.parquet`, preservando explícitamente las filas preliminares sin coincidencia.
 - **[`resumen_sismico_anual.md`](computations/resumen_sismico_anual.md):** Indicadores anuales deduplicados sobre el catálogo unificado bajo ambos esquemas de profundidad focal (`<70/70–<300/>=300` y `<=75/<=350/>350`).
 - **[`filtro_sismos_bolivia.md`](computations/filtro_sismos_bolivia.md):** Subconjunto nacional deduplicado unido con `classifications/profundidad_focal_categorias.csv` y `classifications/profundidad_focal_osc_2026.csv`.
+- **[`triangulacion_multiagencia_bolivia.md`](computations/triangulacion_multiagencia_bolivia.md):** Triangulación federada en DuckDB contra repositorios ODKN hermanos con esquema `fdsn_events` (`USGS`, `EMSC`, `GFZ`, `ISC`, `USP-BR`, `IGP-PE`, `CSN-CL`, `INPRES-AR`) sobre el cuadrante `[-75.0, -28.0, -52.0, -5.0]`.
 
 ---
 
@@ -150,21 +152,18 @@ FULL OUTER JOIN read_parquet('data/sismology.parquet') a
 print(len(df), df.head(3))
 ```
 
-### 3. Pipeline de Extracción (`obs_san_calixto_extract.py`)
+### 3. Pipeline de Extracción (`obs_san_calixto_extract.py` — Solo con Autorización Escrita)
 
 ```bash
-# Actualización incremental estándar (sismology, preliminar, helicorders, publicaciones año actual)
-python obs_san_calixto_extract.py --mode incremental --datasets default --format csv,parquet
-
-# Refresco semanal completo (incluye estaciones_sismicas y glosario_sismico; nunca toca sismology_historica)
-python obs_san_calixto_extract.py --mode incremental --datasets all --format csv,parquet
+# Requiere confirmación explícita de permiso previo por escrito del OSC (osc@osc.org.bo)
+python obs_san_calixto_extract.py --confirm-osc-authorization --mode incremental --datasets default --format csv,parquet
 ```
 
 ---
 
 ## Automatización y Validación Continua (GitHub Actions)
 
-- **[`.github/workflows/update-sismos.yml`](.github/workflows/update-sismos.yml):** Se ejecuta cada `12` horas (`04:30` y `16:30` UTC) y bajo demanda (`workflow_dispatch` con selector `datasets`: `default` o `all`). Los domingos ejecuta `--datasets all`; el resto de la semana ejecuta `--datasets default`. Solo hace commit de los archivos activos explícitamente listados y `.odkn/drift` — **nunca** modifica `sismology_historica.*` ni `datasets/sismologia_bolivia_historica.md`.
+- **[`.github/workflows/update-sismos.yml`](.github/workflows/update-sismos.yml):** **Extracción programada (`cron`) suspendida desde `2026-12-24`** por los Términos de Uso del OSC (`2026-12-21`, `§3`/`§5`). Solo admite ejecución manual (`workflow_dispatch`) exigiendo `confirm_osc_written_permission: true`, y **nunca** modifica `sismology_historica.*` ni `datasets/sismologia_bolivia_historica.md`.
 - **[`.github/workflows/validate-odkn.yml`](.github/workflows/validate-odkn.yml):** Ejecuta las **5 compuertas determinísticas** en cada `push` a `main`, `pull_request` y `workflow_dispatch`: `validate.py --strict`, `odkn validate --strict --check-crosswalk --json == []`, `odkn schema-index --check`, `odkn verify --all --min-trust discovery`, y `odkn pack` verificando `< 2,000` archivos, `< 50 MiB` y validación del tarball.[^odkn-spec]
 
 ---

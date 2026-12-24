@@ -41,8 +41,6 @@ x-odkn:
     - path: /data/estaciones_sismicas.schema.json
       sha256: 3aaa599f473e267187ce183726a074eb280e90f3e6b2e9dd5a9d42da586398e2
       standard: tableschema/2.0
-      sla:
-        freshness: "P7D"
   distributions:
     - path: /data/estaciones_sismicas.csv
       sha256: 71c3e0ef58892eb9b239f2a1129a475da39dee487214e5b8c1e5a66f58c54208
@@ -73,7 +71,7 @@ x-odkn:
 
 # Estaciones Sísmicas del Observatorio San Calixto
 
-Catálogo de referencia de las `17` estaciones sísmicas permanentes publicadas en `https://osc.org.bo/helis/?est=<CODIGO>` (`AOEA`, `AOES`, `BBOB`, `BBOD`, `BBOE`, `BBOJ`, `BBOP`, `BBOR`, `BBOT`, `LPAZ`, `SIV`, `SOEA`, `SOEO`, `SOEP`, `SOET`, `SOEV` y `SOSC`), sin campos vacíos en sus `13` columnas.[^osc-helis][^contrato-dp] Se refresca semanalmente los domingos (`P7D`) o bajo demanda (`--datasets all`).
+Catálogo de referencia de las `17` estaciones sísmicas permanentes publicadas en `https://osc.org.bo/helis/?est=<CODIGO>` (`AOEA`, `AOES`, `BBOB`, `BBOD`, `BBOE`, `BBOJ`, `BBOP`, `BBOR`, `BBOT`, `LPAZ`, `SIV`, `SOEA`, `SOEO`, `SOEP`, `SOET`, `SOEV` y `SOSC`), sin campos vacíos en sus `13` columnas.[^osc-helis][^contrato-dp] **La actualización automatizada queda suspendida desde el `2026-12-24`** por los Términos de Uso del OSC (`2026-12-21`, `§3`/`§5`), habilitable solo manualmente con autorización escrita (`osc@osc.org.bo`).
 
 ## Prefijos FDSN y Notas de Red
 

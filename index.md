@@ -51,13 +51,15 @@ Ver catálogo completo en [datasets/index.md](datasets/index.md).
 * [Cruce de Detecciones Preliminares vs. Eventos Validados](computations/cruce_preliminares_vs_validados.md) - Emparejamiento espacio-temporal Haversine con preservación de no coincidentes.
 * [Resumen Sísmico Anual Deduplicado](computations/resumen_sismico_anual.md) - Indicadores anuales sobre el catálogo unificado bajo ambos esquemas de profundidad.
 * [Filtro de Sismos en Bolivia con Clasificación de Profundidad Focal](computations/filtro_sismos_bolivia.md) - Eventos deduplicados en el bounding box de Bolivia con ambas clasificaciones.
+* [Triangulación Multiagencia en el Cuadrante de Bolivia (OSC + Bundles Hermanos FDSN)](computations/triangulacion_multiagencia_bolivia.md) - Consulta DuckDB federada que triangula soluciones OSC con bundles hermanos FDSN en `[-75.0, -28.0, -52.0, -5.0]`.
 
 ## Reglas
 
 * [Regímenes Históricos y Advertencias de Calidad del Catálogo OSC](rules/regimenes_historicos_osc.md) - Siete regímenes históricos y anomalías empíricas (`2009–2026`).
 * [Deduplicación de Eventos, Filtro Espacial y Tratamiento de Profundidades Nulas](rules/deduplicacion_y_filtro_espacial.md) - Criterios normativos de deduplicación (`id_evento` y firma física), bbox Bolivia y `sin_dato_numerico`.
 * [Cambio de Umbrales de Profundidad Focal del Portal OSC 2026](rules/cambio_umbrales_profundidad_osc_2026.md) - Transición `< 70 / 70–<300 / >= 300` a `0–75 / 75–350 / > 350 km`.
-* [Migración del Portal Joomla a WordPress OSC (diciembre de 2026)](rules/migracion_portal_wordpress_2026.md) - Inventario completo de cambios, precisión real, anomalías en vivo y términos de uso del OSC (`2026-12-21`).
+* [Migración del Portal Joomla a WordPress OSC (diciembre de 2026)](rules/migracion_portal_wordpress_2026.md) - Inventario completo de cambios, precisión real, anomalías en vivo, términos de uso del OSC (`2026-12-21`) y suspensión de extracción automatizada.
+* [Federación de Fuentes Sísmicas Abiertas para Triangulación alrededor de Bolivia](rules/federacion_fuentes_triangulacion_bolivia.md) - Contrato FDSN interoperable y hoja de ruta de repositorios ODKN hermanos (EE.UU., Europa, Brasil, Perú, Chile y Argentina).
 
 ## Registro de Curación
 

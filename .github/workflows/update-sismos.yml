@@ -1,9 +1,22 @@
-name: Update Sismología Bolivia
+name: Update Sismología Bolivia (Suspendido — Solo Manual Autorizado)
+# ==============================================================================
+# EXTRACCIÓN AUTOMATIZADA SUSPENDIDA DESDE 2026-12-24
+# Motivo: Términos y Condiciones de Uso de https://osc.org.bo/terminos-y-condiciones-de-uso/
+#         (actualizados el 2026-12-21, secciones §3 y §5), que prohíben la extracción
+#         automatizada de datos sin permiso previo por escrito del Observatorio San Calixto.
+# Contacto oficial OSC: osc@osc.org.bo
+#
+# Para futuras fuentes abiertas con APIs FDSN/CC-BY/Dominio Público en el cuadrante
+# cercano a Bolivia, consulte: rules/federacion_fuentes_triangulacion_bolivia.md
+# ==============================================================================
 on:
-  schedule:
-    - cron: '30 4,16 * * *'  # Dos veces al día (04:30 y 16:30 UTC)
   workflow_dispatch:
     inputs:
+      confirm_osc_written_permission:
+        description: "Confirmo que cuento con permiso previo por escrito del Observatorio San Calixto (osc@osc.org.bo) conforme a §3/§5 de sus Términos de Uso"
+        required: true
+        default: false
+        type: boolean
       datasets:
         description: "Subconjunto de datasets activos a sincronizar (default o all; nunca modifica sismology_historica)"
         required: false
@@ -22,10 +35,20 @@ concurrency:
 
 jobs:
   update:
-    name: Actualizar datos de sismos
+    name: Actualizar datos de sismos (manual autorizado)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Verificar autorización previa por escrito del OSC (fail-closed)
+        env:
+          CONFIRM_PERMISSION: ${{ github.event.inputs.confirm_osc_written_permission }}
+        run: |
+          if [ "$CONFIRM_PERMISSION" != "true" ]; then
+            echo "::error::Extracción automatizada suspendida desde 2026-12-24 por cambio de Términos de Uso de osc.org.bo (2026-12-21, §3 y §5)."
+            echo "Para ejecutar manualmente, obtenga autorización por escrito de osc@osc.org.bo y marque confirm_osc_written_permission=true."
+            exit 1
+          fi
+
       - name: Checkout repositorio
         uses: actions/checkout@v4
         with:
@@ -50,28 +73,21 @@ jobs:
           git clone --depth 1 https://github.com/andres-chirinos/odkn.git /tmp/odkn
           pip install /tmp/odkn/usecases/odkn/python
 
-      - name: Seleccionar alcance de datasets (domingos = all; resto = default)
+      - name: Seleccionar alcance de datasets
         id: select_datasets
         env:
-          EVENT_NAME: ${{ github.event_name }}
           INPUT_DATASETS: ${{ github.event.inputs.datasets }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_DATASETS" ]; then
-            DATASETS="$INPUT_DATASETS"
-          elif [ "$(date -u +%u)" = "7" ]; then
-            DATASETS="all"
-          else
-            DATASETS="default"
-          fi
+          DATASETS="${INPUT_DATASETS:-default}"
           echo "datasets=$DATASETS" >> "$GITHUB_OUTPUT"
           echo "Selected datasets: $DATASETS"
 
-      - name: Ejecutar extracción incremental y sincronización ODKN
+      - name: Ejecutar extracción incremental autorizada y sincronización ODKN
         id: run_extraction
         env:
           SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
         run: |
-          python obs_san_calixto_extract.py --mode incremental --datasets "$SELECTED_DATASETS" --format csv,parquet
+          python obs_san_calixto_extract.py --confirm-osc-authorization --mode incremental --datasets "$SELECTED_DATASETS" --format csv,parquet
 
       - name: Refrescar perfiles de deriva ODKN
         continue-on-error: true

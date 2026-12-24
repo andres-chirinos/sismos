@@ -38,8 +38,6 @@ x-odkn:
     - path: /data/glosario_sismico.schema.json
       sha256: c52b4c174bc3cc62656c0d74097be7b5f069d8aa450f6c215dbc434f9174ddd1
       standard: tableschema/2.0
-      sla:
-        freshness: "P7D"
   distributions:
     - path: /data/glosario_sismico.csv
       sha256: 12c23bb1ca3009e73ecf9a6cad15bfdefb6e6e4748b3708cc3c5591ae010b712
@@ -72,7 +70,7 @@ x-odkn:
 
 Representación tabular completa de los `72` términos sísmicos publicados por el Observatorio San Calixto (OSC) en `17` pestañas alfabéticas (`A:6, B:1, C:5, D:2, E:7, F:6, G:3, H:2, I:3, L:3, M:9, O:5, P:7, R:3, S:5, T:2, Z:3`) dentro de `https://osc.org.bo/cultura/`.[^osc-cultura][^contrato-dp] Nótese que la pestaña `D` contiene dos entradas: `distancia_epicentral` y `distribucion_de_poisson`.
 
-Este conjunto se actualiza semanalmente los domingos (`P7D`) o mediante `--datasets all`, y alimenta directamente el vocabulario controlado del paquete en [Conceptos del Dominio Sísmico](../concepts/index.md), donde cada uno de los `72` términos dispone de su propio archivo `.md` (`profundidad_focal` y `amenaza_sismica` se fusionan con los conceptos nucleares homónimos).[^conceptos-idx]
+Este conjunto alimenta directamente el vocabulario controlado del paquete en [Conceptos del Dominio Sísmico](../concepts/index.md), donde cada uno de los `72` términos dispone de su propio archivo `.md` (`profundidad_focal` y `amenaza_sismica` se fusionan con los conceptos nucleares homónimos).[^conceptos-idx] **La actualización automatizada queda suspendida desde el `2026-12-24`** por los Términos de Uso del OSC (`2026-12-21`, `§3`/`§5`), habilitable solo manualmente con autorización escrita (`osc@osc.org.bo`).
 
 ## Contratos Físicos y Distribuciones
 

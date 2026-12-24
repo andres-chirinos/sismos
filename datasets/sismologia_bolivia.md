@@ -49,14 +49,12 @@ x-odkn:
     temporal:
       start: "2009-04-18T15:29:00Z"
       end: "2026-12-23T09:11:12Z"
-      accrual_periodicity: "PT12H"
+      accrual_periodicity: null
     spatial_bbox: [-69.64, -22.90, -57.45, -9.67]
   contracts:
     - path: /data/sismology.schema.json
       sha256: d9f40baa79f207f07ebb2ecb4c8d3268bccfe8ee7bebe9f615eb90c1d9a20e4a
       standard: tableschema/2.0
-      sla:
-        freshness: "P1D"
   distributions:
     - path: /data/sismology.csv
       sha256: 7f526fb3857d044598a0133b2657a26113b50533514a626f1ac7539c6467d71f
@@ -97,11 +95,15 @@ x-odkn:
       path: /classifications/profundidad_focal_osc_2026.md
     - predicate: skos:related
       path: /rules/migracion_portal_wordpress_2026.md
+    - predicate: skos:related
+      path: /rules/federacion_fuentes_triangulacion_bolivia.md
 ---
 
 # Sismología de Bolivia — Catálogo Activo (Portal WordPress OSC)
 
-Catálogo activo de eventos sísmicos validados extraídos de las páginas individuales `https://osc.org.bo/detalle-sismo/?ID=<id_evento>` del nuevo portal WordPress del Observatorio San Calixto (OSC), usando el manifiesto AJAX `osc_mapa_datos` para detección incremental de cambios.[^osc-portal][^migracion-wp] El conjunto actual reúne `4,812` filas (`ID=1..5605`), con cobertura temporal UTC desde `2009-04-18 15:29:00` hasta `2026-12-23 09:11:12` (hora local `2009-04-18 11:29:00` a `2026-12-23 05:11:12`, `America/La_Paz`, UTC-4) y sincronización programada cada `12` horas (`PT12H`).[^contrato-dp]
+Catálogo de eventos sísmicos validados extraídos de las páginas individuales `https://osc.org.bo/detalle-sismo/?ID=<id_evento>` del nuevo portal WordPress del Observatorio San Calixto (OSC), usando el manifiesto AJAX `osc_mapa_datos` para detección incremental de cambios.[^osc-portal][^migracion-wp] El conjunto actual reúne `4,812` filas (`ID=1..5605`), con cobertura temporal UTC desde `2009-04-18 15:29:00` hasta `2026-12-23 09:11:12` (hora local `2009-04-18 11:29:00` a `2026-12-23 05:11:12`, `America/La_Paz`, UTC-4).[^contrato-dp]
+
+> **Estado de sincronización (`2026-12-24`):** **extracción automatizada suspendida** (`accrual_periodicity: null`) en cumplimiento de los Términos y Condiciones de Uso de `osc.org.bo` (`2026-12-21`, `§3` y `§5`), a la espera de permiso previo por escrito (`osc@osc.org.bo`). Para monitoreo continuo abierto y triangulación multiagencia en el cuadrante cercano a Bolivia, consulte [Federación de Fuentes Sísmicas Abiertas para Triangulación alrededor de Bolivia](../rules/federacion_fuentes_triangulacion_bolivia.md).
 
 Aunque `spatial_bbox` declara el territorio de Bolivia (`[-69.64, -22.90, -57.45, -9.67]`), el catálogo incluye `48` eventos regionales y telesismos fuera de dicho recuadro.
 

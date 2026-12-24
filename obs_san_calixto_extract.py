@@ -22,6 +22,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import unicodedata
@@ -2262,8 +2263,25 @@ def main() -> None:
         default=0.08,
         help="Pausa base cortés (segundos) antes de cada descarga en /detalle-sismo/.",
     )
+    parser.add_argument(
+        "--confirm-osc-authorization",
+        action="store_true",
+        help=(
+            "Requerido (fail-closed): confirma permiso previo por escrito del Observatorio San Calixto "
+            "(osc@osc.org.bo) conforme a §3 y §5 de https://osc.org.bo/terminos-y-condiciones-de-uso/ (2026-12-21)."
+        ),
+    )
 
     args = parser.parse_args()
+    if not args.confirm_osc_authorization:
+        logging.error(
+            "Extracción automatizada suspendida desde 2026-12-24: los Términos y Condiciones de Uso del "
+            "Observatorio San Calixto (https://osc.org.bo/terminos-y-condiciones-de-uso/, 2026-12-21, §3 y §5) "
+            "prohíben la extracción automatizada de datos sin permiso previo por escrito (osc@osc.org.bo). "
+            "Si cuenta con autorización escrita, ejecute con --confirm-osc-authorization."
+        )
+        sys.exit(2)
+
     base_name = _validate_base_name(args.base_name)
     datasets = parse_datasets_arg(args.datasets)
     output_dir = Path(args.data_dir).resolve()

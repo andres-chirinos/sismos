@@ -42,14 +42,12 @@ x-odkn:
     temporal:
       start: "2016-03-23"
       end: "2026-10-21"
-      accrual_periodicity: "PT12H"
+      accrual_periodicity: null
     spatial_bbox: [-69.64, -22.90, -57.45, -9.67]
   contracts:
     - path: /data/publicaciones_osc.schema.json
       sha256: 864c65f943151b88b91ed61ec101ce0c19ca15ed14d92697e453cfb1cb23ab7d
       standard: tableschema/2.0
-      sla:
-        freshness: "P1D"
   distributions:
     - path: /data/publicaciones_osc.csv
       sha256: 2b899048c65fd0d23bb87365e73f2c6cf155d20b3e50c5f5f5536d3467b0dfd4
@@ -94,7 +92,7 @@ Catálogo estructurado unificado de `214` documentos sísmicos oficiales publica
 
 - **Documento no sísmico excluido:** `/prevencion/politicas_prevencion.pdf` queda deliberadamente fuera del catálogo por tratarse de política institucional de protección no sísmica.[^migracion-wp]
 - **Cobertura temporal declarada:** La columna temporal canónica `fecha_publicacion` solo está poblada en `informe_sismico` (`68`) y `boletin_especial` (`4`), cubriendo `2016-03-23` a `2026-10-21`; los boletines mensuales, anuales y documentos normativos se indexan mediante `anio` (y `mes` en mensuales).
-- La sincronización incremental (`PT12H`) re-escanea los documentos del año vigente sin borrar registros previos.
+- **Estado de sincronización (`2026-12-24`):** la extracción automatizada queda **suspendida** (`accrual_periodicity: null`) conforme a los Términos de Uso del OSC (`2026-12-21`, `§3`/`§5`), habilitable solo de forma manual con autorización escrita (`osc@osc.org.bo`).
 
 ## Contratos Físicos y Distribuciones
 
