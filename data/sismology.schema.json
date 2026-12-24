@@ -2,21 +2,40 @@
   "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
   "fields": [
     {
+      "name": "id_evento",
+      "type": "integer",
+      "description": "Identificador numérico único (clave primaria) del evento sísmico validado en el portal WordPress del Observatorio San Calixto.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "minimum": 1
+      }
+    },
+    {
       "name": "enlace_detalle",
       "type": "string",
       "format": "uri",
-      "description": "Identificador único y URL oficial del boletín individual del evento sísmico publicado por el Observatorio San Calixto.",
+      "description": "URL oficial de la página de detalle del evento sísmico en https://osc.org.bo/detalle-sismo/?ID=<id_evento>.",
       "constraints": {
         "required": true,
         "unique": true
       }
     },
     {
+      "name": "enlace_detalle_legado",
+      "type": "string",
+      "format": "uri",
+      "description": "URL equivalente del portal Joomla retirado cuando el evento existe en el catálogo histórico congelado sismology_historica; vacía para eventos nuevos.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
       "name": "magnitud",
       "type": "number",
-      "description": "Magnitud estimada del sismo reportada por el Observatorio San Calixto (escala de magnitud local / Richter).",
+      "description": "Magnitud numérica estimada del evento sísmico reportada por el Observatorio San Calixto (nula si el texto origen carece de valor numérico parseable).",
       "constraints": {
-        "required": true,
+        "required": false,
         "minimum": 0,
         "maximum": 10
       }
@@ -24,7 +43,7 @@
     {
       "name": "region_base",
       "type": "string",
-      "description": "Denominación geográfica de la provincia, departamento o país del epicentro según el boletín del Observatorio San Calixto.",
+      "description": "Denominación geográfica de la provincia, departamento o país del epicentro extraída del encabezado del detalle oficial.",
       "constraints": {
         "required": true
       }
@@ -32,7 +51,7 @@
     {
       "name": "profundidad",
       "type": "number",
-      "description": "Profundidad focal o hipocentral del sismo en kilómetros (km). Puede ser nula en registros históricos de 2009–2015 reportados de forma cualitativa.",
+      "description": "Profundidad focal o hipocentral del sismo en kilómetros (km). Nula en registros históricos con descripción cualitativa.",
       "constraints": {
         "required": false,
         "minimum": 0,
@@ -40,41 +59,42 @@
       }
     },
     {
+      "name": "intensidad_mm",
+      "type": "string",
+      "description": "Valor textual de intensidad en la escala de Mercalli Modificada (MM) publicado por el portal WordPress (ej. 'I M.M.', 'No procesada', 'No calculada').",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
       "name": "distancia_epicentral",
       "type": "string",
-      "description": "Descripción textual de distancias y rumbos cardinales desde el epicentro hacia localidades de referencia cercanas.",
+      "description": "Referencias epicentrales de distancia y rumbo hacia localidades cercanas, unidas por ' | '.",
       "constraints": {
-        "required": true
+        "required": false
       }
     },
     {
       "name": "observaciones",
       "type": "string",
-      "description": "Notas técnicas del boletín sísmico (perceptibilidad, régimen tectónico, profundidad cualitativa histórica u otras observaciones).",
-      "constraints": {
-        "required": true
-      }
-    },
-    {
-      "name": "responsable",
-      "type": "string",
-      "description": "Nombre del sismólogo o analista responsable del cálculo y emisión del boletín sísmico.",
+      "description": "Notas técnicas del evento sísmico, incluyendo calificadores originales de magnitud o profundidad cuando existan.",
       "constraints": {
         "required": false
       }
     },
     {
-      "name": "referencias",
-      "type": "string",
-      "description": "Cita bibliográfica formal del boletín diario emitido por el Observatorio San Calixto (poblada sistemáticamente desde 2022–2023).",
+      "name": "informe_sismico_id",
+      "type": "integer",
+      "description": "Identificador del informe sísmico PDF asociado en publicaciones_osc (extraído de .osc-informe-sidebar cuando existe).",
       "constraints": {
-        "required": false
+        "required": false,
+        "minimum": 1
       }
     },
     {
       "name": "latitud",
       "type": "number",
-      "description": "Latitud geográfica del epicentro en grados decimales (sistema geodésico WGS84).",
+      "description": "Latitud geográfica del epicentro en grados decimales (WGS84), preservando la precisión completa entregada por el portal.",
       "constraints": {
         "required": true,
         "minimum": -90,
@@ -84,7 +104,7 @@
     {
       "name": "longitud",
       "type": "number",
-      "description": "Longitud geográfica del epicentro en grados decimales (sistema geodésico WGS84).",
+      "description": "Longitud geográfica del epicentro en grados decimales (WGS84), preservando la precisión completa entregada por el portal.",
       "constraints": {
         "required": true,
         "minimum": -180,
@@ -93,9 +113,18 @@
     },
     {
       "name": "fecha_hora_registro",
+      "type": "string",
+      "description": "Fecha y hora local de ocurrencia del sismo (America/La_Paz, UTC-4) en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    },
+    {
+      "name": "fecha_hora_utc",
       "type": "datetime",
       "format": "%Y-%m-%d %H:%M:%S",
-      "description": "Fecha y hora local de ocurrencia del sismo en formato YYYY-MM-DD HH:MM:SS (zona horaria America/La_Paz, UTC-4).",
+      "description": "Fecha y hora UTC de ocurrencia del sismo publicada explícitamente por el portal WordPress (columna temporal canónica).",
       "constraints": {
         "required": true
       }
@@ -103,17 +132,26 @@
     {
       "name": "fuente",
       "type": "string",
-      "description": "Identificador canónico de la institución fuente del registro sismológico.",
+      "description": "Identificador canónico de la institución fuente del evento sísmico validado.",
       "constraints": {
         "required": true,
         "enum": [
           "observatorio_san_calixto"
         ]
       }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura del registro en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
     }
   ],
   "primaryKey": [
-    "enlace_detalle"
+    "id_evento"
   ],
   "missingValues": [
     ""

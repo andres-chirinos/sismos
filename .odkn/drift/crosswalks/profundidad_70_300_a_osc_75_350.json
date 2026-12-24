@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "crosswalks/profundidad_70_300_a_osc_75_350",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 551,
+        "checks": [
+          {
+            "affected_count": 0,
+            "rule_id": "crosswalk-integrity",
+            "severity": "info",
+            "status": "pass"
+          }
+        ],
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 5
+      },
+      "target_ref": "crosswalks/profundidad_70_300_a_osc_75_350.csv",
+      "target_sha256": "0844185ec9c29defe6ecb63836dfa067636e5af9f5741b72480c97147c2e3bfc"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

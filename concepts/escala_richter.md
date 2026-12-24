@@ -17,7 +17,7 @@ sources:
     title: "Fundación Privada de Fieles Observatorio San Calixto (OSC)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-12T20:00:00Z"
+  at: "2026-12-24T19:00:00Z"
 x-odkn:
   labels:
     pref_label:
@@ -37,6 +37,12 @@ x-odkn:
     - predicate: skos:related
       path: /concepts/sismo.md
     - predicate: skos:related
+      path: /concepts/escala_de_richter.md
+    - predicate: skos:related
+      path: /concepts/magnitud.md
+    - predicate: skos:related
+      path: /concepts/magnitud_local_ml.md
+    - predicate: skos:related
       path: /variables/magnitud.md
 ---
 
@@ -51,6 +57,8 @@ Debido a su naturaleza logarítmica en base 10, un incremento de `1.0` unidad en
 ## Uso operativo en el catálogo OSC
 
 En el conjunto de datos [Sismología de Bolivia](../datasets/sismologia_bolivia.md), los valores numéricos de tamaño del evento se registran en la variable [Magnitud](../variables/magnitud.md).[^osc-portal] El catálogo del Observatorio San Calixto no publica una columna separada para el tipo de escala de magnitud; aunque el uso común y la documentación histórica la refieren como escala de Richter (`ML`), los boletines operativos combinan magnitud local (`ML`), magnitud de ondas de cuerpo (`Mb`) y, en grandes telesismos, magnitud de momento (`Mw`), distinción que ocasionalmente aparece anotada en texto libre dentro de `observaciones`.[^osc-portal]
+
+Para las entradas textuales del glosario institucional del OSC, consulte [Escala de Richter (glosario OSC)](escala_de_richter.md), [Magnitud](magnitud.md) y [Magnitud Local (Ml)](magnitud_local_ml.md).
 
 [^wikidata-q38053]: Wikidata — Richter magnitude scale (`Q38053`), https://www.wikidata.org/wiki/Q38053.
 [^osc-portal]: Observatorio San Calixto (OSC), reportes y boletines sísmicos diarios de Bolivia, https://www.osc.org.bo.

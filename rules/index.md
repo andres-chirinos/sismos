@@ -1,4 +1,6 @@
 # Reglas Normativas y de Calidad de Datos
 
-* [Regímenes Históricos y Advertencias de Calidad del Catálogo OSC](regimenes_historicos_osc.md) - Regla documental que sistematiza los seis regímenes históricos y anomalías empíricas del catálogo sísmico del Observatorio San Calixto (2009–2026).
-* [Deduplicación de Eventos, Filtro Espacial y Tratamiento de Profundidades Nulas](deduplicacion_y_filtro_espacial.md) - Regla analítica normativa para deduplicar eventos sísmicos físicos, acotar estadísticas nacionales al bounding box de Bolivia y preservar valores nulos de profundidad.
+* [Regímenes Históricos y Advertencias de Calidad del Catálogo OSC](regimenes_historicos_osc.md) - Regla documental que sistematiza los siete regímenes históricos y anomalías empíricas del catálogo sísmico del Observatorio San Calixto (2009–2026).
+* [Deduplicación de Eventos, Filtro Espacial y Tratamiento de Profundidades Nulas](deduplicacion_y_filtro_espacial.md) - Regla analítica normativa para deduplicar eventos sísmicos físicos y claves primarias `id_evento`, acotar estadísticas nacionales al bounding box de Bolivia y preservar profundidades nulas.
+* [Cambio de Umbrales de Profundidad Focal del Portal OSC 2026](cambio_umbrales_profundidad_osc_2026.md) - Regla de transición entre la estratificación estándar (`< 70 / 70–<300 / >= 300 km`) y la leyenda del mapa WordPress OSC 2026 (`0–75 / 75–350 / > 350 km`), con advertencias estadísticas obligatorias.
+* [Migración del Portal Joomla a WordPress OSC (diciembre de 2026)](migracion_portal_wordpress_2026.md) - Inventario exhaustivo de cambios, campos agregados y retirados, diferencias de filas (`4,814` en unión), precisión real de coordenadas, anomalías en vivo y términos de uso del OSC (`2026-12-21`).

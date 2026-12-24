@@ -52,3 +52,21 @@ jobs:
       - name: Gate 4 — Verificación offline de confianza (perfil discovery)
         run: |
           odkn verify . --all --min-trust discovery --json
+
+      - name: Gate 5 — Empaquetado offline determinístico y límites (< 2,000 archivos, < 50 MiB)
+        run: |
+          trap 'rm -f /tmp/sismos_bundle.tar.gz' EXIT
+          odkn pack . -o /tmp/sismos_bundle.tar.gz
+          python3 - <<'PY'
+          import tarfile
+          with tarfile.open("/tmp/sismos_bundle.tar.gz", "r:gz") as tf:
+              members = [m for m in tf.getmembers() if m.isfile()]
+              count = len(members)
+              total_bytes = sum(m.size for m in members)
+          print(f"tarball files={count} total_bytes={total_bytes} ({total_bytes / (1024*1024):.2f} MiB)")
+          assert count < 2000, f"Exceeded 2,000 files cap: {count}"
+          assert total_bytes < 52428800, f"Exceeded 50 MiB cap: {total_bytes}"
+          PY
+          output="$(odkn validate /tmp/sismos_bundle.tar.gz --strict --check-crosswalk --json)"
+          echo "$output"
+          test "$output" = "[]"

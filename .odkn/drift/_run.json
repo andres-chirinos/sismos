@@ -1,7 +1,7 @@
 {
-  "concepts_checked": 3,
+  "concepts_checked": 12,
   "drifted_count": 0,
   "error_count": 0,
-  "git_main_sha": "5e7bb79beccda6f33f9f3c916e0678b3e6e8616171852eda50b39e53ecb964f6",
-  "run_at": "2026-12-22T11:53:25Z"
+  "git_main_sha": "3864c1180072a26b7bfe97a624e2ab1db8a641499694d49c1e3ad10b0d779891",
+  "run_at": "2026-12-24T20:32:31Z"
 }

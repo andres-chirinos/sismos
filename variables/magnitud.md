@@ -1,7 +1,7 @@
 ---
 type: Variable
 title: "Magnitud (`magnitud`)"
-description: "Definición semántica Contract-First del campo magnitud en el catálogo histórico del Observatorio San Calixto."
+description: "Definición semántica Contract-First del campo magnitud en los catálogos sísmicos del Observatorio San Calixto."
 resource: "/data/datapackage.yaml#sismology/magnitud"
 tags:
   - variable
@@ -17,16 +17,18 @@ sources:
     title: "Regímenes Históricos y Advertencias de Calidad del Catálogo OSC"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-12T20:00:00Z"
+  at: "2026-12-24T20:15:00Z"
 x-odkn:
   relations:
     - predicate: skos:related
       path: /concepts/escala_richter.md
+    - predicate: skos:related
+      path: /datasets/sismologia_bolivia.md
 ---
 
 # Magnitud (`magnitud`)
 
-Cuantifica el tamaño estimado de cada evento registrado en [Sismología de Bolivia](../datasets/sismologia_bolivia.md) sobre una escala logarítmica de magnitud sísmica asociada operativamente a la [Escala de Richter](../concepts/escala_richter.md).[^contrato-dp]
+Cuantifica el tamaño estimado de cada evento registrado en [Sismología de Bolivia](../datasets/sismologia_bolivia.md) sobre una escala logarítmica de magnitud sísmica asociada operativamente a la [Escala de Richter](../concepts/escala_richter.md).[^contrato-dp] En el catálogo activo `sismology` existen `0` valores nulos (`136` calificadores textuales no numéricos preservados en `observaciones`).
 
 La definición física de tipo y cotas válidas reside exclusivamente en [sismology.schema.json](../data/sismology.schema.json).[^contrato-dp]
 

@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "datasets/registros_helicorders",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 27442,
+        "observed_temporal": {
+          "end": "2026-12-24",
+          "start": "2026-12-16"
+        },
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 137
+      },
+      "target_ref": "data/registros_helicorders.csv",
+      "target_sha256": "1ef6c2f0dcc214de1906b5004c39dcf94d6984b6636d0016cde8dcb361536f3c"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

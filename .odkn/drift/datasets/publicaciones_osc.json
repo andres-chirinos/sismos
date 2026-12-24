@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "datasets/publicaciones_osc",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 125453,
+        "observed_temporal": {
+          "end": "2026-10-21",
+          "start": "2016-03-23"
+        },
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 214
+      },
+      "target_ref": "data/publicaciones_osc.csv",
+      "target_sha256": "2b899048c65fd0d23bb87365e73f2c6cf155d20b3e50c5f5f5536d3467b0dfd4"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

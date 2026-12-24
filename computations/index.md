@@ -1,4 +1,6 @@
 # Computaciones Atestadas
 
-* [Resumen Sísmico Anual Deduplicado](resumen_sismico_anual.md) - Consulta DuckDB que agrega la sismicidad anual con deduplicación física, filtro espacial opcional a Bolivia y desglose por categoría de profundidad focal.
-* [Filtro de Sismos en Bolivia con Clasificación de Profundidad Focal](filtro_sismos_bolivia.md) - Consulta DuckDB que filtra y deduplica eventos dentro del bounding box de Bolivia enlazando cada sismo con la clasificación de profundidad focal.
+* [Catálogo Sísmico Unificado (Histórico Joomla + Activo WordPress)](catalogo_sismico_unificado.md) - Consulta DuckDB que integra mediante `FULL OUTER JOIN` por `id_evento` la línea base congelada (`4,777`) y el catálogo activo (`4,812`) en **`4,814` registros únicos**, combinando los mejores atributos de ambos y ambas clasificaciones de profundidad focal.
+* [Cruce de Detecciones Preliminares vs. Eventos Validados](cruce_preliminares_vs_validados.md) - Emparejamiento espacio-temporal DuckDB (distancia Haversine y ventana en segundos parametrizable) entre `sismology_preliminar` (`auto_bul`) y `sismology`, preservando siempre las filas preliminares sin coincidencia.
+* [Resumen Sísmico Anual Deduplicado](resumen_sismico_anual.md) - Consulta DuckDB sobre el catálogo unificado con deduplicación física, filtro espacial opcional a Bolivia y desglose anual bajo ambos esquemas de profundidad focal (`<70/70–300/>=300` y `<=75/<=350/>350`).
+* [Filtro de Sismos en Bolivia con Clasificación de Profundidad Focal](filtro_sismos_bolivia.md) - Consulta DuckDB sobre el catálogo unificado que filtra y deduplica eventos dentro del bounding box de Bolivia, enlazándolos con ambas tablas controladas de profundidad focal.

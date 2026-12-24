@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/publicaciones_osc",
+  "resources": [
+    {
+      "id": "publicaciones-osc-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/publicaciones_osc.parquet",
+      "contract_ref": "data/publicaciones_osc.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 1048576
+    },
+    {
+      "id": "publicaciones-osc-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/publicaciones_osc.csv",
+      "contract_ref": "data/publicaciones_osc.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

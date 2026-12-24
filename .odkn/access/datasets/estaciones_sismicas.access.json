@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/estaciones_sismicas",
+  "resources": [
+    {
+      "id": "estaciones-sismicas-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/estaciones_sismicas.parquet",
+      "contract_ref": "data/estaciones_sismicas.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 1048576
+    },
+    {
+      "id": "estaciones-sismicas-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/estaciones_sismicas.csv",
+      "contract_ref": "data/estaciones_sismicas.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

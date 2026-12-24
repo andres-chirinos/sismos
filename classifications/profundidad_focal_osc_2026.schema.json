@@ -1,0 +1,65 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "code",
+      "type": "string",
+      "description": "Código canónico de la categoría de profundidad focal del portal OSC 2026.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "enum": [
+          "superficial_osc",
+          "intermedio_osc",
+          "profundo_osc"
+        ]
+      }
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Etiqueta descriptiva conforme a la leyenda de /sismicidad/ del portal WordPress OSC 2026.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "parent_code",
+      "type": "string",
+      "description": "Código de la categoría padre (vacío para categorías de nivel raíz).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "description": "Fecha de inicio de vigencia del esquema OSC 2026 (ISO 8601).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "valid_to",
+      "type": "date",
+      "description": "Fecha de fin de vigencia de la categoría (vacío si permanece vigente).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Notas técnicas sobre los límites operativos en getColorProfundidad(prof) y código de color en el portal OSC.",
+      "constraints": {
+        "required": false
+      }
+    }
+  ],
+  "primaryKey": [
+    "code"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "datasets/estaciones_sismicas",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 6703,
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 17
+      },
+      "target_ref": "data/estaciones_sismicas.csv",
+      "target_sha256": "71c3e0ef58892eb9b239f2a1129a475da39dee487214e5b8c1e5a66f58c54208"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

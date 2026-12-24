@@ -1,0 +1,75 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "slug",
+      "type": "string",
+      "description": "Identificador único ASCII en minúsculas del término del glosario sísmico (sin acentos, ñ ni caracteres especiales).",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      }
+    },
+    {
+      "name": "letra",
+      "type": "string",
+      "description": "Letra mayúscula de la pestaña alfabética A–Z en https://osc.org.bo/cultura/.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Z]$"
+      }
+    },
+    {
+      "name": "termino",
+      "type": "string",
+      "description": "Nombre exacto del término sísmico tal como figura en el glosario oficial del OSC.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "definicion",
+      "type": "string",
+      "description": "Definición oficial saneada extraída de la sección de cultura sísmica del OSC.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_fuente",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la pestaña del glosario donde figura el término.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Identificador canónico de la institución fuente.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "observatorio_san_calixto"
+        ]
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura del registro en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    }
+  ],
+  "primaryKey": [
+    "slug"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

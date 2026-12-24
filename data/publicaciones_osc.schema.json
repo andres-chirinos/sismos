@@ -1,0 +1,156 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "id_publicacion",
+      "type": "string",
+      "description": "Identificador único determinístico del documento sísmico (ej. informe_5506, bol_mensual_2026_11, bol_anual_2025, bol_esp_2016_meteorito, norm_nbds).",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      }
+    },
+    {
+      "name": "tipo_documento",
+      "type": "string",
+      "description": "Familia documental según la clasificación tipos_publicacion_osc.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "informe_sismico",
+          "boletin_mensual",
+          "boletin_anual",
+          "boletin_especial",
+          "normativa_prevencion"
+        ]
+      }
+    },
+    {
+      "name": "anio",
+      "type": "integer",
+      "description": "Año de referencia o publicación del documento.",
+      "constraints": {
+        "required": true,
+        "minimum": 2010,
+        "maximum": 2100
+      }
+    },
+    {
+      "name": "mes",
+      "type": "integer",
+      "description": "Mes numérico (1–12) para boletines mensuales; nulo en otras familias.",
+      "constraints": {
+        "required": false,
+        "minimum": 1,
+        "maximum": 12
+      }
+    },
+    {
+      "name": "titulo",
+      "type": "string",
+      "description": "Título oficial o región principal del documento publicado por el OSC.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "resumen",
+      "type": "string",
+      "description": "Resumen descriptivo o extracto publicado en el portal (cuando está disponible).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "fecha_publicacion",
+      "type": "date",
+      "format": "%Y-%m-%d",
+      "description": "Fecha de referencia o emisión del documento en formato YYYY-MM-DD (columna temporal canónica).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "id_evento_relacionado",
+      "type": "integer",
+      "description": "Identificador id_evento del sismo asociado cuando el documento es un informe sísmico.",
+      "constraints": {
+        "required": false,
+        "minimum": 1
+      }
+    },
+    {
+      "name": "url_pagina",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la página del portal donde se publica o enlaza el documento.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_pdf",
+      "type": "string",
+      "format": "uri",
+      "description": "URL directa oficial del archivo PDF (no almacenado en Git).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_portada",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la imagen de portada del documento cuando existe.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "content_length_bytes",
+      "type": "integer",
+      "description": "Tamaño en bytes del PDF obtenido mediante HEAD (nulo si no estuvo disponible).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "http_status",
+      "type": "integer",
+      "description": "Código de estado HTTP obtenido mediante HEAD sobre url_pdf.",
+      "constraints": {
+        "required": false,
+        "minimum": 100,
+        "maximum": 599
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Identificador canónico de la institución fuente.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "observatorio_san_calixto"
+        ]
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura del registro en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    }
+  ],
+  "primaryKey": [
+    "id_publicacion"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

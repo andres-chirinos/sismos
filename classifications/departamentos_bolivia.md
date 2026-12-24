@@ -22,7 +22,7 @@ generated:
 x-odkn:
   metadata:
     - path: /classifications/datapackage.yaml
-      sha256: b34173176c5ea5b4c1716e2e196cdc91e4c09ebaec2549de6f4818bbf27ebf7f
+      sha256: 447fe2203087c8c1d4d3bb7f0c333162c96d920b6fe1ef80e9dacd9253287a83
       standard: datapackage/2.0
   contracts:
     - path: /classifications/departamentos_bolivia.schema.json

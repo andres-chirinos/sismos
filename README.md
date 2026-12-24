@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: "Sismología de Bolivia — Catálogo Oficial en Formato ODKN v0.4"
-description: "Guía del repositorio, arquitectura de cuatro planos OKF v0.3 / ODKN v0.4, pipeline de extracción del Observatorio San Calixto y validación determinística."
+description: "Guía del repositorio, arquitectura de cuatro planos OKF v0.3 / ODKN v0.4, siete catálogos del portal WordPress del Observatorio San Calixto (2009–2026), pipeline de extracción y validación determinística."
 tags:
   - sismologia
   - bolivia
@@ -10,14 +10,17 @@ tags:
   - "TLP:CLEAR"
 sources:
   - id: osc-portal
-    resource: "https://www.osc.org.bo"
-    title: "Observatorio San Calixto — Portal Oficial de Sismología"
+    resource: "https://osc.org.bo/"
+    title: "Observatorio San Calixto — Portal Oficial de Sismología (WordPress 2026)"
+  - id: osc-terminos
+    resource: "https://osc.org.bo/terminos-y-condiciones-de-uso/"
+    title: "Observatorio San Calixto — Términos y Condiciones de Uso (2026-12-21)"
   - id: odkn-spec
     resource: "https://github.com/andres-chirinos/odkn"
     title: "Open Data Knowledge Network (ODKN) Specification & Tooling"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-12T20:00:00Z"
+  at: "2026-12-24T20:15:00Z"
 ---
 
 # Sismología de Bolivia — Catálogo Oficial en Formato ODKN v0.4
@@ -27,18 +30,43 @@ generated:
 [![ODKN v0.4 / OKF v0.3](https://img.shields.io/badge/ODKN-v0.4%20%2F%20OKF%20v0.3-blue)](https://github.com/andres-chirinos/odkn)
 [![Licencia: CC-BY-4.0](https://img.shields.io/badge/License-CC--BY--4.0-green.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-Catálogo abierto y autoexplicativo de eventos sísmicos registrados en Bolivia por el **[Observatorio San Calixto (OSC)](https://www.osc.org.bo)**, entidad oficial de monitoreo sismológico del país.[^osc-portal] El repositorio está estructurado como un paquete de conocimiento y datos conformante con **ODKN v0.4** (*Open Data Knowledge Network*) sobre **OKF v0.3** (*Open Knowledge Format*), integrando contratos legibles por máquina, grafo semántico, sidecars de acceso/política/deriva, pipeline autónoma de actualización y validación determinística en CI.[^odkn-spec]
+Paquete de conocimiento y datos abiertos sobre sismología en Bolivia elaborado a partir del portal oficial del **[Observatorio San Calixto (OSC)](https://osc.org.bo/)**.[^osc-portal] Está estructurado bajo **ODKN v0.4** (*Open Data Knowledge Network*) sobre **OKF v0.3** (*Open Knowledge Format*), integrando contratos legibles por máquina, grafo semántico completo, sidecars de acceso/política/deriva, pipeline incremental y validación determinística en CI.[^odkn-spec]
+
+En diciembre de 2026, tras la migración del sitio web del OSC desde Joomla hacia WordPress, el repositorio se actualizó a **v2**: se congeló intacta la línea base histórica Joomla y se añadieron seis conjuntos activos en formato CSV + Parquet + Table Schema **sin almacenar binarios PDF ni GIF en Git**.
+
+---
+
+## Aviso de Atribución y Términos de Uso del OSC (`2026-12-21`)
+
+Los Términos y Condiciones de Uso actualizados el `2026-12-21` en `https://osc.org.bo/terminos-y-condiciones-de-uso/`[^osc-terminos] restringen en su sección **§3** el *scraping masivo no autorizado o extracción automatizada de datos sin permiso previo por escrito* e incluyen expresamente los *helicorders* bajo propiedad intelectual institucional en su sección **§5** (permitiendo visualización personal/no comercial y cita académica o periodística con atribución, y descarga sin alterar de boletines, informes y material de prevención).
+
+- Este repositorio **siempre atribuye al Observatorio San Calixto** como fuente oficial y **no redistribuye archivos PDF ni imágenes GIF binarias**.
+- Antes de habilitar cualquier archivado automatizado externo de sismogramas GIF en un PR futuro, se recomienda gestionar permiso previo por escrito ante el OSC (`osc@osc.org.bo`).
+
+---
+
+## Los 7 Datasets del Paquete
+
+| Dataset | Estado | Filas actuales | Cobertura / Alcance |
+| :--- | :--- | ---: | :--- |
+| [`sismologia_bolivia_historica`](datasets/sismologia_bolivia_historica.md) | **Congelado** (Joomla `2b1b2d1`) | `4,777` | `ID=1..5602`, `2009-04-18` a `2026-12-21` (preserva `responsable`, `referencias`, `[5537, 5539]` y `4,529` filas `>= 3` dec). |
+| [`sismologia_bolivia`](datasets/sismologia_bolivia.md) | Activo (`PT12H`) | `4,812` | `ID=1..5605`, UTC `2009-04-18` a `2026-12-23` (añade `intensidad_mm`, `fecha_hora_utc`, `68/68` informes FK y tildes reparadas). |
+| [`sismologia_preliminar`](datasets/sismologia_preliminar.md) | Activo *append-only* (`PT12H`) | `44` | `auto_bul` `ID=1..49` (huecos `[18,19,20,21,48]`), UTC `2026-08-20` a `2026-12-23`. |
+| [`estaciones_sismicas`](datasets/estaciones_sismicas.md) | Activo semanal (`P7D`) | `17` | Red permanente OSC con `6` prefijos FDSN `CHA_NET_LOC` (sin fotos binarias en Git). |
+| [`registros_helicorders`](datasets/registros_helicorders.md) | Activo *append-only* (`PT12H`) | `137` | Metadatos HTTP de GIF diarios (`2026-12-16` a `2026-12-24`, `22.75 MiB` en origen; `SOEV` sirve 9 días). |
+| [`publicaciones_osc`](datasets/publicaciones_osc.md) | Activo (`PT12H`) | `214` | PDFs sísmicos HTTP `200` (`478.63 MiB` en origen): `128` mensuales, `68` informes, `10` anuales, `4` especiales y `4` normativa/prevención (excluye `politicas_prevencion.pdf`). |
+| [`glosario_sismico`](datasets/glosario_sismico.md) | Activo semanal (`P7D`) | `72` | `17` pestañas alfabéticas de `/cultura/` (Tab `D`: `2` términos), reflejadas en `concepts/`. |
+
+> **Nota sobre precisión de coordenadas:** En el nuevo portal WordPress **se preservan `3–4` decimales en el archivo `2009–2026-11`** (`4,562` filas en `sismology` activo y `4,529` en `sismology_historica`, incluidos `ID=367` y `ID=368` con 4 decimales en latitud: `-21.0489, -67.438`). La pérdida a `2` decimales ocurre principalmente en los eventos recientes de **diciembre de 2026** (`21` de `29` filas en `2026-12`, incluidos `ID>=5583`). Consulte [`rules/migracion_portal_wordpress_2026.md`](rules/migracion_portal_wordpress_2026.md).
 
 ---
 
 ## Arquitectura de Cuatro Planos (ODKN v0.4 sobre OKF v0.3)
 
-El paquete adopta el modelo operativo en cuatro planos definido por la metodología ODKN v0.4[^odkn-spec] y el principio **Contract-First DRY** (cero duplicación de esquemas físicos en Markdown):
-
-- **Plano 0 — Contratos legibles por máquina y activos tabulares (`data/`, `classifications/`):** Contiene los datos reales ([`data/sismology.csv`](data/sismology.csv), [`data/sismology.parquet`](data/sismology.parquet)), su contrato Frictionless Data Package ([`data/datapackage.yaml`](data/datapackage.yaml)), el Table Schema normativo ([`data/sismology.schema.json`](data/sismology.schema.json)) y las tablas de clasificación controlada en `classifications/`.
-- **Plano 1 — Grafo semántico OKF v0.3 (`index.md`, `datasets/`, `concepts/`, `classifications/`, `variables/`, `computations/`, `rules/`, `log.md`):** Documenta semántica de dominio, variables enlazadas al contrato vía `resource:`, regímenes metodológicos, consultas DuckDB sancionadas y bitácora de curación.
-- **Plano 2 — Sidecars ODKN v0.4 (`.odkn/`):** Separa descriptores de acceso (`.odkn/access/`), sugerencias de gobernanza y guardrails TLP (`.odkn/policy/`), perfiles de deriva (`.odkn/drift/`) y atestaciones criptográficas Ed25519 DSSE (`.odkn/attestations/`). Conforme a los ADR D10/D14, la validación y el perfilado automatizado nunca mutan `verified[]` ni archivos `.md` firmados.[^odkn-spec]
-- **Plano 3 — Empaquetado offline determinístico:** Permite empaquetar, verificar y servir el bundle 100% offline mediante `odkn pack`, `odkn verify` y `odkn mcp serve`.[^odkn-spec]
+- **Plano 0 — Contratos y distribuciones (`data/`, `classifications/`, `crosswalks/`):** `7` pares CSV + Parquet con `7` Table Schemas Frictionless v2 y [`data/datapackage.yaml`](data/datapackage.yaml), más `4` clasificaciones controladas y `1` crosswalk XKOS (`profundidad_70_300_a_osc_75_350`).
+- **Plano 1 — Grafo semántico OKF v0.3:** [`index.md`](index.md), [`log.md`](log.md), `7` [`datasets/`](datasets/index.md), `77` conceptos en [`concepts/`](concepts/index.md) (`7` nucleares + los `72` términos del glosario A–Z, con `profundidad_focal` y `amenaza_sismica` fusionados), `13` [`variables/`](variables/index.md) Contract-First DRY, `4` [`rules/`](rules/index.md) y `4` [`computations/`](computations/index.md) DuckDB.
+- **Plano 2 — Sidecars ODKN v0.4 (`.odkn/`):** `7` descriptores `.odkn/access/datasets/*.access.json` (`0.4`), `7` políticas `.odkn/policy/datasets/*.policy.json` (`0.3`, `authoritative: false`, `L0`, `TLP:CLEAR`) y perfiles de deriva `.odkn/drift/` generados por `odkn profile`.[^odkn-spec]
+- **Plano 3 — Empaquetado offline determinístico:** Compatible con `odkn pack` (`< 2,000` archivos, `< 50 MiB`), `odkn verify` y `odkn mcp serve`.[^odkn-spec]
 
 ---
 
@@ -49,153 +77,119 @@ El paquete adopta el modelo operativo en cuatro planos definido por la metodolog
 ├── log.md                                      # Bitácora cronológica de curación (sin frontmatter)
 ├── README.md                                   # Esta guía (concepto OKF type: Reference)
 ├── .gitattributes                              # Finales de línea LF obligatorios (* text=auto eol=lf)
-├── data/                                       # Plano 0: datos y contratos Frictionless v2
-│   ├── sismology.csv                           # Distribución tabular UTF-8 del catálogo sísmico
-│   ├── sismology.parquet                       # Distribución columnar tipada (Arrow/Parquet)
-│   ├── datapackage.yaml                        # Frictionless Data Package v2.0
-│   └── sismology.schema.json                   # Frictionless Table Schema v2 (fuente única de esquema)
-├── datasets/                                   # Plano 1: conceptos Dataset (ODKN Capa 1)
-│   ├── index.md
-│   └── sismologia_bolivia.md                   # Cobertura temporal (-04:00), SHA-256, linaje y relaciones
-├── concepts/                                   # Plano 1: ontología sismológica (SKOS / Wikidata)
-│   ├── index.md
-│   ├── sismo.md
-│   ├── escala_richter.md
-│   └── profundidad_focal.md
-├── classifications/                            # Plano 0 + 1: catálogos controlados (CSV + Table Schema + .md)
-│   ├── index.md
-│   ├── datapackage.yaml
-│   ├── profundidad_focal_categorias.csv
-│   ├── profundidad_focal_categorias.schema.json
-│   ├── profundidad_focal_categorias.md
-│   ├── departamentos_bolivia.csv
-│   ├── departamentos_bolivia.schema.json
-│   └── departamentos_bolivia.md
-├── variables/                                  # Plano 1: semántica selectiva de columnas (Contract-First DRY)
-│   ├── index.md                                # Índice sincronizado vía `odkn schema-index`
-│   ├── magnitud.md
-│   ├── profundidad.md
-│   ├── region_base.md
-│   ├── fecha_hora_registro.md
-│   └── enlace_detalle.md
-├── computations/                               # Plano 1: consultas DuckDB sancionadas (Attested Computation)
-│   ├── index.md
-│   ├── resumen_sismico_anual.md
-│   └── filtro_sismos_bolivia.md
-├── rules/                                      # Plano 1: reglas metodológicas y advertencias de calidad
-│   ├── index.md
-│   ├── regimenes_historicos_osc.md
-│   └── deduplicacion_y_filtro_espacial.md
-├── .odkn/                                      # Plano 2: sidecars ODKN v0.4
-│   ├── access/datasets/sismologia_bolivia.access.json
-│   ├── policy/datasets/sismologia_bolivia.policy.json
-│   └── drift/                                  # Perfiles de deriva generados por `odkn profile`
+├── data/                                       # Plano 0: 7 datasets (CSV + Parquet + schema.json) + datapackage.yaml
+├── datasets/                                   # Plano 1: 7 conceptos Dataset + index.md
+├── concepts/                                   # Plano 1: 7 nucleares + glosario A–Z OSC (77 conceptos + index.md)
+├── classifications/                            # Plano 0+1: 4 clasificaciones (departamentos, profundidad estándar, OSC 2026, tipos publicación)
+├── crosswalks/                                 # Plano 0+1: profundidad_70_300_a_osc_75_350 (pesos geométricos de referencia)
+├── variables/                                  # Plano 1: 13 variables Contract-First + Schema Index automático
+├── computations/                               # Plano 1: 4 consultas DuckDB (unión 4,814, cruce preliminares, resumen anual, filtro Bolivia)
+├── rules/                                      # Plano 1: 4 reglas (regímenes históricos, deduplicación, umbrales 2026, migración WP 2026)
+├── .odkn/                                      # Plano 2: access/ (7), policy/ (7), drift/
 ├── .github/workflows/
-│   ├── update-sismos.yml                       # Extracción incremental programada y sincronización ODKN
-│   └── validate-odkn.yml                       # Compuertas CI determinísticas OKF v0.3 / ODKN v0.4
-├── obs_san_calixto_extract.py                  # Extractor soberano y sincronizador `sync_odkn_metadata()`
+│   ├── update-sismos.yml                       # Extracción cada 12h (default) + domingos (all); nunca toca sismology_historica
+│   └── validate-odkn.yml                       # Compuertas CI determinísticas Gates 1–5
+├── obs_san_calixto_extract.py                  # Extractor WordPress OSC y sincronizador sync_odkn_metadata()
 └── requirements.txt                            # Dependencias Python 3.12+
 ```
 
 ---
 
-## Contratos, Semántica y Reglas Analíticas
+## Computaciones DuckDB Sancionadas
 
-En cumplimiento de **Contract-First DRY**, este documento no duplica tablas físicas de columnas ni tipos. Consulte directamente las fuentes autoritativas dentro del paquete:
+En cumplimiento de **Contract-First DRY**, este documento no duplica tablas de columnas ni SQL extenso. Ejecute las consultas reproducibles directamente desde `computations/`:
 
-- **Esquema físico, tipos y restricciones:** [`data/sismology.schema.json`](data/sismology.schema.json) y [`data/datapackage.yaml`](data/datapackage.yaml).
-- **Índice de variables y semántica de columnas:** [`variables/index.md`](variables/index.md) y [`datasets/sismologia_bolivia.md`](datasets/sismologia_bolivia.md).
-- **Catálogo raíz y bitácora:** [`index.md`](index.md) y [`log.md`](log.md).
-- **Regímenes históricos, deduplicación y filtro espacial:** [`rules/regimenes_historicos_osc.md`](rules/regimenes_historicos_osc.md) y [`rules/deduplicacion_y_filtro_espacial.md`](rules/deduplicacion_y_filtro_espacial.md).
-- **Consultas DuckDB sancionadas:** [`computations/resumen_sismico_anual.md`](computations/resumen_sismico_anual.md) y [`computations/filtro_sismos_bolivia.md`](computations/filtro_sismos_bolivia.md).
+- **[`catalogo_sismico_unificado.md`](computations/catalogo_sismico_unificado.md):** `FULL OUTER JOIN` por `id_evento` entre `sismology_historica.parquet` (`4,777`) y `sismology.parquet` (`4,812`) -> **`4,814` registros únicos**, combinando precisión/atributos históricos y nuevos campos WordPress junto con ambas clasificaciones de profundidad focal.
+- **[`cruce_preliminares_vs_validados.md`](computations/cruce_preliminares_vs_validados.md):** Emparejamiento espacio-temporal Haversine (`$ventana_segundos = 120`, `$radio_km = 50.0`) entre `sismology_preliminar.parquet` (`44`) y `sismology.parquet`, preservando explícitamente las filas preliminares sin coincidencia.
+- **[`resumen_sismico_anual.md`](computations/resumen_sismico_anual.md):** Indicadores anuales deduplicados sobre el catálogo unificado bajo ambos esquemas de profundidad focal (`<70/70–<300/>=300` y `<=75/<=350/>350`).
+- **[`filtro_sismos_bolivia.md`](computations/filtro_sismos_bolivia.md):** Subconjunto nacional deduplicado unido con `classifications/profundidad_focal_categorias.csv` y `classifications/profundidad_focal_osc_2026.csv`.
 
 ---
 
 ## Inicio Rápido
 
-### 1. Validación, Perfilado, Empaquetado y Servidor MCP (CLI ODKN)
-
-Con la CLI `odkn` instalada desde el repositorio de especificación[^odkn-spec]:
+### 1. Validación, Índice, Perfilado y Empaquetado (CLI ODKN)
 
 ```bash
-# Validar conformidad ODKN v0.4 + crosswalks y enlaces de variables (modo estricto)
-odkn validate . --strict --check-crosswalk
+# Gate 1: Validación estricta OKF v0.3
+python3 /ruta/a/odkn/skills/okf-generate/scripts/validate.py --strict .
 
-# Generar o refrescar perfiles de deriva en .odkn/drift/
-odkn profile .
+# Gate 2: Validación estricta ODKN v0.4 + crosswalks (salida exacta [])
+odkn validate . --strict --check-crosswalk --json
 
-# Verificar sin conexión todos los conceptos bajo perfil de confianza discovery
-odkn verify . --all --min-trust discovery
+# Gate 3: Verificar/regenerar variables/index.md
+odkn schema-index . --check
 
-# Empaquetar una release offline determinística (.tar.gz)
-odkn pack . -o sismos.tar.gz
+# Gate 4: Perfilado de deriva y verificación offline (perfil discovery)
+odkn profile . --json
+odkn verify . --all --min-trust discovery --json
 
-# Exponer el bundle vía servidor MCP local por stdio (100% offline)
-odkn mcp serve --bundle .
+# Gate 5: Empaquetado determinístico (< 2,000 archivos, < 50 MiB)
+odkn pack . -o /tmp/sismos_bundle.tar.gz
+odkn validate /tmp/sismos_bundle.tar.gz --strict --check-crosswalk --json
 ```
 
-### 2. Lectura de Datos con Python (Pandas) y DuckDB
-
-```python
-import pandas as pd
-
-# Lectura columnar eficiente desde Parquet
-df = pd.read_parquet("data/sismology.parquet")
-
-# Filtrar sismos perceptibles (magnitud >= 4.0) en La Paz
-sismos_lp = df[(df["magnitud"] >= 4.0) & (df["region_base"].str.contains("La Paz", na=False))]
-print(sismos_lp[["fecha_hora_registro", "magnitud", "profundidad", "region_base"]].head())
-```
+### 2. Lectura Rápida con Python y DuckDB
 
 ```python
 import duckdb
 
-# Consulta analítica directa sobre data/sismology.parquet
-query = """
+# Unión rápida de histórico Joomla + activo WordPress (4,814 registros por id_evento)
+df = duckdb.query("""
 SELECT
-    EXTRACT(YEAR FROM CAST(fecha_hora_registro AS TIMESTAMP)) AS anio,
-    COUNT(*) AS total_sismos,
-    ROUND(AVG(magnitud), 2) AS magnitud_promedio,
-    ROUND(MAX(magnitud), 2) AS magnitud_maxima
-FROM read_parquet('data/sismology.parquet')
-WHERE fecha_hora_registro IS NOT NULL
-GROUP BY anio
-ORDER BY anio DESC;
-"""
-print(duckdb.query(query).df())
+  COALESCE(h.id_evento, a.id_evento) AS id_evento,
+  COALESCE(a.magnitud, h.magnitud) AS magnitud,
+  COALESCE(h.latitud, a.latitud) AS latitud,
+  COALESCE(h.longitud, a.longitud) AS longitud,
+  a.intensidad_mm,
+  h.responsable
+FROM read_parquet('data/sismology_historica.parquet') h
+FULL OUTER JOIN read_parquet('data/sismology.parquet') a
+  ON h.id_evento = a.id_evento
+""").df()
+print(len(df), df.head(3))
 ```
 
-> Para series oficiales deduplicadas y filtradas al territorio boliviano, utilice las consultas reproducibles definidas en [`computations/resumen_sismico_anual.md`](computations/resumen_sismico_anual.md) y [`computations/filtro_sismos_bolivia.md`](computations/filtro_sismos_bolivia.md).
-
-### 3. Ejecución del Pipeline de Extracción (`obs_san_calixto_extract.py`)
-
-El script [`obs_san_calixto_extract.py`](obs_san_calixto_extract.py) extrae los boletines del portal del Observatorio San Calixto[^osc-portal], persiste `data/sismology.csv` y `data/sismology.parquet` y ejecuta `sync_odkn_metadata()` para actualizar de forma quirúrgica:
-
-1. `x-odkn.coverage.temporal.start` y `end` en [`datasets/sismologia_bolivia.md`](datasets/sismologia_bolivia.md) con desplazamiento horario oficial de Bolivia (`-04:00`).
-2. Los resúmenes `sha256` y `byte_size` de `data/sismology.csv`, `data/sismology.parquet`, `data/datapackage.yaml` y `data/sismology.schema.json`.
-3. Los perfiles de deriva en `.odkn/drift/` invocando `odkn profile` cuando la CLI está disponible en `PATH` (sin modificar nunca `verified[]`, `stale_after` ni la prosa Markdown).
+### 3. Pipeline de Extracción (`obs_san_calixto_extract.py`)
 
 ```bash
-# Modo incremental (por defecto; corte anticipado tras 2 páginas conocidas)
-python obs_san_calixto_extract.py --mode incremental --data-dir data --format csv,parquet
+# Actualización incremental estándar (sismology, preliminar, helicorders, publicaciones año actual)
+python obs_san_calixto_extract.py --mode incremental --datasets default --format csv,parquet
 
-# Recorrido completo del archivo histórico del OSC
-python obs_san_calixto_extract.py --mode full-refresh --data-dir data --format csv,parquet
-
-# Ejecutar extracción sin actualizar metadatos ODKN
-python obs_san_calixto_extract.py --mode incremental --no-metadata-update
+# Refresco semanal completo (incluye estaciones_sismicas y glosario_sismico; nunca toca sismology_historica)
+python obs_san_calixto_extract.py --mode incremental --datasets all --format csv,parquet
 ```
 
 ---
 
 ## Automatización y Validación Continua (GitHub Actions)
 
-- **[`.github/workflows/update-sismos.yml`](.github/workflows/update-sismos.yml):** Se ejecuta dos veces al día (`04:30` y `16:30` UTC) y bajo demanda (`workflow_dispatch`) en Python 3.12. Ejecuta la extracción incremental, refresca metadatos ODKN y realiza commit sobre `data/sismology.csv`, `data/sismology.parquet`, `datasets/sismologia_bolivia.md` y `.odkn/drift` cuando hay cambios.
-- **[`.github/workflows/validate-odkn.yml`](.github/workflows/validate-odkn.yml):** Se ejecuta en cada `push` a `main`, `pull_request` y `workflow_dispatch`. Ejecuta de forma determinística `validate.py --strict .` (OKF v0.3), `odkn validate . --strict --check-crosswalk --json` (exigiendo salida exacta `[]`), `odkn schema-index . --check` y `odkn verify . --all --min-trust discovery --json`.[^odkn-spec]
+- **[`.github/workflows/update-sismos.yml`](.github/workflows/update-sismos.yml):** Se ejecuta cada `12` horas (`04:30` y `16:30` UTC) y bajo demanda (`workflow_dispatch` con selector `datasets`: `default` o `all`). Los domingos ejecuta `--datasets all`; el resto de la semana ejecuta `--datasets default`. Solo hace commit de los archivos activos explícitamente listados y `.odkn/drift` — **nunca** modifica `sismology_historica.*` ni `datasets/sismologia_bolivia_historica.md`.
+- **[`.github/workflows/validate-odkn.yml`](.github/workflows/validate-odkn.yml):** Ejecuta las **5 compuertas determinísticas** en cada `push` a `main`, `pull_request` y `workflow_dispatch`: `validate.py --strict`, `odkn validate --strict --check-crosswalk --json == []`, `odkn schema-index --check`, `odkn verify --all --min-trust discovery`, y `odkn pack` verificando `< 2,000` archivos, `< 50 MiB` y validación del tarball.[^odkn-spec]
+
+---
+
+## Registro en `datos-bo/bundles.yaml`
+
+Entrada lista para federar este paquete en el catálogo maestro de DataMesh Bolivia:
+
+```yaml
+- id: sismos
+  name: "Sismología de Bolivia — Observatorio San Calixto"
+  repo: https://github.com/andres-chirinos/sismos.git
+  branch: main
+  subpath: "."
+  okf_version: "0.3"
+  odkn_version: "0.4"
+  tlp_ceiling: "TLP:CLEAR"
+  license: "CC-BY-4.0"
+  description: "Catálogo sísmico histórico congelado (Joomla) y activo (WordPress), detecciones preliminares, estaciones, helicorders, publicaciones y glosario del Observatorio San Calixto (2009–2026)."
+```
 
 ---
 
 ## Referencias
 
-[^osc-portal]: Observatorio San Calixto — Portal Oficial de Sismología (https://www.osc.org.bo).
+[^osc-portal]: Observatorio San Calixto (OSC) — Portal Oficial de Sismología (https://osc.org.bo/).
+[^osc-terminos]: Observatorio San Calixto (OSC) — Términos y Condiciones de Uso, `§3` y `§5`, actualizado `2026-12-21` (https://osc.org.bo/terminos-y-condiciones-de-uso/).
 [^odkn-spec]: Open Data Knowledge Network (ODKN) Specification & Tooling (https://github.com/andres-chirinos/odkn).

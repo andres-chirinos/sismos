@@ -1,0 +1,6 @@
+code,label,parent_code,valid_from,valid_to,notes
+informe_sismico,Informe Sísmico,,2016-01-01,,Reportes técnicos individuales por evento sísmico (/documentacion/?vista=buscador) enlazados mediante id_evento_relacionado (68 documentos en 2016–2026).
+boletin_mensual,Boletín Sísmico Mensual,,2016-01-01,,Boletines informativos mensuales de sismicidad publicados desde abril de 2016 (/documentacion/?vista=visor; 128 documentos en 2016–2026).
+boletin_anual,Boletín Anual de Sismicidad,,2016-01-01,,Compendios anuales de sismicidad registrada en Bolivia (/documentacion/?vista=visor; 10 documentos en 2016–2025).
+boletin_especial,Boletín Especial,,2016-01-01,,"Publicaciones temáticas sobre eventos singulares como meteoritos, deslizamientos o eventos sospechosos (/publicaciones/; 4 documentos en 2016–2019)."
+normativa_prevencion,"Normativa, Amenaza y Prevención Sísmica",,2016-01-01,,"Documentos normativos, de amenaza y educación sísmica (NBDS, PSHBO-475, guía de orientación y plan familiar; excluye documentos institucionales no sísmicos)."

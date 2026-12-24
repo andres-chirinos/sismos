@@ -16,7 +16,7 @@ sources:
     title: "Fundación Privada de Fieles Observatorio San Calixto (OSC)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-12T20:00:00Z"
+  at: "2026-12-24T19:00:00Z"
 x-odkn:
   labels:
     pref_label:
@@ -37,6 +37,12 @@ x-odkn:
       path: /concepts/escala_richter.md
     - predicate: skos:related
       path: /concepts/profundidad_focal.md
+    - predicate: skos:related
+      path: /concepts/intensidad_mercalli.md
+    - predicate: skos:related
+      path: /concepts/amenaza_sismica.md
+    - predicate: skos:related
+      path: /concepts/sismo_temblor_terremoto.md
     - predicate: skos:narrower
       path: /datasets/sismologia_bolivia.md
 ---
@@ -51,7 +57,7 @@ En Bolivia, la actividad sísmica responde principalmente a la convergencia tect
 
 ## Caracterización y conceptos relacionados
 
-Cada evento sísmico registrado se caracteriza operativamente por su localización geográfica (epicentro), su instante de ocurrencia, su tamaño medido mediante escalas de magnitud como la [Escala de Richter](escala_richter.md) y su [Profundidad Focal](profundidad_focal.md).[^wikidata-q7944] La combinación de magnitud y profundidad focal determina la energía percibida en superficie y el potencial de daño sobre poblaciones e infraestructura.[^osc-portal]
+Cada evento sísmico registrado se caracteriza operativamente por su localización geográfica (epicentro), su instante de ocurrencia, su tamaño medido mediante escalas de magnitud como la [Escala de Richter](escala_richter.md), su [Profundidad Focal](profundidad_focal.md) y su percepción en superficie mediante la [Intensidad de Mercalli Modificada (MM)](intensidad_mercalli.md).[^wikidata-q7944] La combinación de magnitud, profundidad focal y condiciones locales determina la energía percibida en superficie y la [Amenaza Sísmica](amenaza_sismica.md) sobre poblaciones e infraestructura.[^osc-portal] Para la entrada textual correspondiente del glosario institucional del OSC, consulte [Sismo (temblor, terremoto)](sismo_temblor_terremoto.md).
 
 [^wikidata-q7944]: Wikidata — Earthquake (`Q7944`), https://www.wikidata.org/wiki/Q7944.
 [^osc-portal]: Observatorio San Calixto (OSC), red sismológica nacional y boletines diarios de Bolivia, https://www.osc.org.bo.

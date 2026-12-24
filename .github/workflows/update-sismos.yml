@@ -3,14 +3,28 @@ on:
   schedule:
     - cron: '30 4,16 * * *'  # Dos veces al día (04:30 y 16:30 UTC)
   workflow_dispatch:
+    inputs:
+      datasets:
+        description: "Subconjunto de datasets activos a sincronizar (default o all; nunca modifica sismology_historica)"
+        required: false
+        default: "default"
+        type: choice
+        options:
+          - default
+          - all
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-sismos
+  cancel-in-progress: false
 
 jobs:
   update:
     name: Actualizar datos de sismos
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repositorio
         uses: actions/checkout@v4
@@ -36,10 +50,37 @@ jobs:
           git clone --depth 1 https://github.com/andres-chirinos/odkn.git /tmp/odkn
           pip install /tmp/odkn/usecases/odkn/python
 
+      - name: Seleccionar alcance de datasets (domingos = all; resto = default)
+        id: select_datasets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DATASETS: ${{ github.event.inputs.datasets }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_DATASETS" ]; then
+            DATASETS="$INPUT_DATASETS"
+          elif [ "$(date -u +%u)" = "7" ]; then
+            DATASETS="all"
+          else
+            DATASETS="default"
+          fi
+          echo "datasets=$DATASETS" >> "$GITHUB_OUTPUT"
+          echo "Selected datasets: $DATASETS"
+
       - name: Ejecutar extracción incremental y sincronización ODKN
         id: run_extraction
+        env:
+          SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
         run: |
-          python obs_san_calixto_extract.py --mode incremental --format csv,parquet
+          python obs_san_calixto_extract.py --mode incremental --datasets "$SELECTED_DATASETS" --format csv,parquet
+
+      - name: Refrescar perfiles de deriva ODKN
+        continue-on-error: true
+        run: |
+          if command -v odkn >/dev/null 2>&1; then
+            odkn profile . --json
+          else
+            echo "odkn CLI no disponible; omitiendo odkn profile"
+          fi
 
       - name: Verificar cambios
         id: git-status
@@ -48,15 +89,36 @@ jobs:
           git config --global user.name "datamesh-bot"
           echo "has_changes=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
 
-      - name: Commit y push
+      - name: Commit y push (solo archivos activos; nunca sismology_historica)
         if: steps.git-status.outputs.has_changes != '0'
+        env:
+          SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
         run: |
-          paths=(data/sismology.csv data/sismology.parquet datasets/sismologia_bolivia.md)
+          paths=(
+            data/sismology.csv
+            data/sismology.parquet
+            data/sismology_preliminar.csv
+            data/sismology_preliminar.parquet
+            data/registros_helicorders.csv
+            data/registros_helicorders.parquet
+            data/publicaciones_osc.csv
+            data/publicaciones_osc.parquet
+            data/estaciones_sismicas.csv
+            data/estaciones_sismicas.parquet
+            data/glosario_sismico.csv
+            data/glosario_sismico.parquet
+            datasets/sismologia_bolivia.md
+            datasets/sismologia_preliminar.md
+            datasets/registros_helicorders.md
+            datasets/publicaciones_osc.md
+            datasets/estaciones_sismicas.md
+            datasets/glosario_sismico.md
+          )
           if [ -d ".odkn/drift" ]; then
             paths+=(.odkn/drift)
           fi
           git add -- "${paths[@]}"
           if ! git diff --cached --quiet; then
-            git commit -m "chore(data): sincronización incremental de eventos sísmicos y metadatos ODKN"
+            git commit -m "chore(data): sincronización incremental (${SELECTED_DATASETS}) de catálogos OSC y metadatos ODKN"
             git push origin main
           fi
