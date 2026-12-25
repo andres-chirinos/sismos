@@ -1,17 +1,55 @@
-name: Update Sismología Bolivia
+name: Update Sismología Bolivia (Suspendido — Solo Manual Autorizado)
+# ==============================================================================
+# EXTRACCIÓN AUTOMATIZADA SUSPENDIDA DESDE 2026-12-24
+# Motivo: Términos y Condiciones de Uso de https://osc.org.bo/terminos-y-condiciones-de-uso/
+#         (actualizados el 2026-12-21, secciones §3 y §5), que prohíben la extracción
+#         automatizada de datos sin permiso previo por escrito del Observatorio San Calixto.
+# Contacto oficial OSC: osc@osc.org.bo
+#
+# Para fuentes abiertas activas con APIs FDSN/CC-BY/Dominio Público en el cuadrante
+# cercano a Bolivia, consulte: bundles.yaml, .github/workflows/update-open-sources.yml
+# y bundles/osc/rules/federacion_fuentes_triangulacion_bolivia.md
+# ==============================================================================
 on:
-  schedule:
-    - cron: '30 4,16 * * *'  # Dos veces al día (04:30 y 16:30 UTC)
   workflow_dispatch:
+    inputs:
+      confirm_osc_written_permission:
+        description: "Confirmo que cuento con permiso previo por escrito del Observatorio San Calixto (osc@osc.org.bo) conforme a §3/§5 de sus Términos de Uso"
+        required: true
+        default: false
+        type: boolean
+      datasets:
+        description: "Subconjunto de datasets activos a sincronizar (default o all; nunca modifica sismology_historica)"
+        required: false
+        default: "default"
+        type: choice
+        options:
+          - default
+          - all
 
 permissions:
   contents: write
 
+concurrency:
+  group: update-sismos
+  cancel-in-progress: false
+
 jobs:
   update:
-    name: Actualizar datos de sismos
+    name: Actualizar datos de sismos (manual autorizado)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
+      - name: Verificar autorización previa por escrito del OSC (fail-closed)
+        env:
+          CONFIRM_PERMISSION: ${{ github.event.inputs.confirm_osc_written_permission }}
+        run: |
+          if [ "$CONFIRM_PERMISSION" != "true" ]; then
+            echo "::error::Extracción automatizada suspendida desde 2026-12-24 por cambio de Términos de Uso de osc.org.bo (2026-12-21, §3 y §5)."
+            echo "Para ejecutar manualmente, obtenga autorización por escrito de osc@osc.org.bo y marque confirm_osc_written_permission=true."
+            exit 1
+          fi
+
       - name: Checkout repositorio
         uses: actions/checkout@v4
         with:
@@ -36,10 +74,30 @@ jobs:
           git clone --depth 1 https://github.com/andres-chirinos/odkn.git /tmp/odkn
           pip install /tmp/odkn/usecases/odkn/python
 
-      - name: Ejecutar extracción incremental y sincronización ODKN
-        id: run_extraction
+      - name: Seleccionar alcance de datasets
+        id: select_datasets
+        env:
+          INPUT_DATASETS: ${{ github.event.inputs.datasets }}
         run: |
-          python obs_san_calixto_extract.py --mode incremental --format csv,parquet
+          DATASETS="${INPUT_DATASETS:-default}"
+          echo "datasets=$DATASETS" >> "$GITHUB_OUTPUT"
+          echo "Selected datasets: $DATASETS"
+
+      - name: Ejecutar extracción incremental autorizada y sincronización ODKN
+        id: run_extraction
+        env:
+          SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
+        run: |
+          python obs_san_calixto_extract.py --confirm-osc-authorization --mode incremental --datasets "$SELECTED_DATASETS" --format csv,parquet
+
+      - name: Refrescar perfiles de deriva ODKN
+        continue-on-error: true
+        run: |
+          if command -v odkn >/dev/null 2>&1; then
+            odkn profile bundles/osc --json
+          else
+            echo "odkn CLI no disponible; omitiendo odkn profile"
+          fi
 
       - name: Verificar cambios
         id: git-status
@@ -48,15 +106,36 @@ jobs:
           git config --global user.name "datamesh-bot"
           echo "has_changes=$(git status --porcelain | wc -l)" >> "$GITHUB_OUTPUT"
 
-      - name: Commit y push
+      - name: Commit y push (solo archivos activos en bundles/osc; nunca sismology_historica)
         if: steps.git-status.outputs.has_changes != '0'
+        env:
+          SELECTED_DATASETS: ${{ steps.select_datasets.outputs.datasets }}
         run: |
-          paths=(data/sismology.csv data/sismology.parquet datasets/sismologia_bolivia.md)
-          if [ -d ".odkn/drift" ]; then
-            paths+=(.odkn/drift)
+          paths=(
+            bundles/osc/data/sismology.csv
+            bundles/osc/data/sismology.parquet
+            bundles/osc/data/sismology_preliminar.csv
+            bundles/osc/data/sismology_preliminar.parquet
+            bundles/osc/data/registros_helicorders.csv
+            bundles/osc/data/registros_helicorders.parquet
+            bundles/osc/data/publicaciones_osc.csv
+            bundles/osc/data/publicaciones_osc.parquet
+            bundles/osc/data/estaciones_sismicas.csv
+            bundles/osc/data/estaciones_sismicas.parquet
+            bundles/osc/data/glosario_sismico.csv
+            bundles/osc/data/glosario_sismico.parquet
+            bundles/osc/datasets/sismologia_bolivia.md
+            bundles/osc/datasets/sismologia_preliminar.md
+            bundles/osc/datasets/registros_helicorders.md
+            bundles/osc/datasets/publicaciones_osc.md
+            bundles/osc/datasets/estaciones_sismicas.md
+            bundles/osc/datasets/glosario_sismico.md
+          )
+          if [ -d "bundles/osc/.odkn/drift" ]; then
+            paths+=(bundles/osc/.odkn/drift)
           fi
           git add -- "${paths[@]}"
           if ! git diff --cached --quiet; then
-            git commit -m "chore(data): sincronización incremental de eventos sísmicos y metadatos ODKN"
+            git commit -m "chore(osc): sincronización manual autorizada (${SELECTED_DATASETS}) de catálogos OSC y metadatos ODKN"
             git push origin main
           fi

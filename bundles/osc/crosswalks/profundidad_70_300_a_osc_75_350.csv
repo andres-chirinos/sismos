@@ -1,0 +1,6 @@
+source_code,target_code,valid_from,valid_to,cardinality,weight,rule_ref
+superficial,superficial_osc,2026-12-16,,N:1,,/rules/cambio_umbrales_profundidad_osc_2026.md
+intermedio,superficial_osc,2026-12-16,,1:N,0.021739,/rules/cambio_umbrales_profundidad_osc_2026.md
+intermedio,intermedio_osc,2026-12-16,,1:N,0.978261,/rules/cambio_umbrales_profundidad_osc_2026.md
+profundo,intermedio_osc,2026-12-16,,1:N,0.125000,/rules/cambio_umbrales_profundidad_osc_2026.md
+profundo,profundo_osc,2026-12-16,,1:N,0.875000,/rules/cambio_umbrales_profundidad_osc_2026.md

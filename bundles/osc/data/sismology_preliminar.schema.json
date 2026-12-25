@@ -1,0 +1,152 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "id_preliminar",
+      "type": "integer",
+      "description": "Identificador numérico único (clave primaria) de la detección automática preliminar en la tabla auto_bul del OSC.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "minimum": 1
+      }
+    },
+    {
+      "name": "enlace_detalle",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la detección preliminar en https://osc.org.bo/detalle-auto/?ID=<id_preliminar>.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "magnitud",
+      "type": "number",
+      "description": "Magnitud preliminar estimada automáticamente (nula si el campo origen no contiene un número parseable).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "region_base",
+      "type": "string",
+      "description": "Denominación geográfica preliminar del epicentro reportada por el sistema automático.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "profundidad",
+      "type": "number",
+      "description": "Profundidad focal preliminar estimada en kilómetros (km).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 800
+      }
+    },
+    {
+      "name": "intensidad_mm",
+      "type": "string",
+      "description": "Intensidad Mercalli Modificada reportada en la detección preliminar (habitualmente 'No calculada' o 'No procesada').",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "distancia_epicentral",
+      "type": "string",
+      "description": "Referencias epicentrales automáticas hacia localidades cercanas, unidas por ' | '.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "observaciones",
+      "type": "string",
+      "description": "Nota técnica estándar de detección automática y calificadores de origen.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "latitud",
+      "type": "number",
+      "description": "Latitud geográfica preliminar del epicentro en grados decimales (WGS84).",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "longitud",
+      "type": "number",
+      "description": "Longitud geográfica preliminar del epicentro en grados decimales (WGS84).",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      }
+    },
+    {
+      "name": "fecha_hora_registro",
+      "type": "string",
+      "description": "Fecha y hora local (America/La_Paz, UTC-4) de la detección automática en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    },
+    {
+      "name": "fecha_hora_utc",
+      "type": "datetime",
+      "format": "%Y-%m-%d %H:%M:%S",
+      "description": "Fecha y hora UTC de la detección automática (columna temporal canónica).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado_etiqueta",
+      "type": "string",
+      "description": "Etiqueta de estado publicada en el detalle automático.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "PRELIMINAR"
+        ]
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Identificador canónico del flujo automático fuente (tabla auto_bul del OSC).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "observatorio_san_calixto_auto_bul"
+        ]
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura del registro en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    }
+  ],
+  "primaryKey": [
+    "id_preliminar"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "registro_id",
+      "type": "string",
+      "description": "Clave primaria compuesta con formato <codigo_estacion>_<YYYY-MM-DD>.",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Z0-9]{3,6}_[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      }
+    },
+    {
+      "name": "codigo_estacion",
+      "type": "string",
+      "description": "Código FDSN/OSC de la estación sísmica (clave foránea hacia estaciones_sismicas).",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Z0-9]{3,6}$"
+      }
+    },
+    {
+      "name": "fecha_sismograma",
+      "type": "date",
+      "format": "%Y-%m-%d",
+      "description": "Fecha del sismograma diario en hora de Bolivia (America/La_Paz, columna temporal canónica).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "prefijo_fdsn",
+      "type": "string",
+      "description": "Prefijo real STA_CHA_NET_LOC utilizado en el archivo GIF del sismograma.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_gif",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial del archivo GIF diario en el servidor del Observatorio San Calixto.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "http_status",
+      "type": "integer",
+      "description": "Código de estado HTTP obtenido mediante petición HEAD sobre url_gif.",
+      "constraints": {
+        "required": true,
+        "minimum": 100,
+        "maximum": 599
+      }
+    },
+    {
+      "name": "content_length_bytes",
+      "type": "integer",
+      "description": "Tamaño en bytes informado por el encabezado Content-Length (nulo si no estuvo disponible o HTTP != 200).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "content_type",
+      "type": "string",
+      "description": "Tipo MIME reportado en el encabezado Content-Type.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "last_modified",
+      "type": "string",
+      "description": "Valor literal del encabezado HTTP Last-Modified devuelto por el servidor.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura de los metadatos en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    }
+  ],
+  "primaryKey": [
+    "registro_id"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

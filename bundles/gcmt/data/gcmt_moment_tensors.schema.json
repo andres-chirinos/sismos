@@ -1,0 +1,235 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "agencia_codigo",
+      "type": "string",
+      "description": "Código canónico de la agencia o catálogo fuente del registro sísmico.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "evento_id_agencia",
+      "type": "string",
+      "description": "Identificador único nativo del evento en la agencia fuente.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "fecha_hora_utc",
+      "type": "datetime",
+      "format": "%Y-%m-%d %H:%M:%S",
+      "description": "Fecha y hora de origen en tiempo universal coordinado (UTC, YYYY-MM-DD HH:MM:SS).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "latitud",
+      "type": "number",
+      "description": "Latitud geográfica WGS84 del epicentro (grados decimales).",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "longitud",
+      "type": "number",
+      "description": "Longitud geográfica WGS84 del epicentro (grados decimales).",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      }
+    },
+    {
+      "name": "profundidad_km",
+      "type": "number",
+      "description": "Profundidad focal o hipocentral en kilómetros (positiva hacia abajo).",
+      "constraints": {
+        "required": false,
+        "minimum": -10,
+        "maximum": 800
+      }
+    },
+    {
+      "name": "magnitud",
+      "type": "number",
+      "description": "Magnitud sísmica preferida reportada por la agencia fuente.",
+      "constraints": {
+        "required": false,
+        "minimum": -2,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "tipo_magnitud",
+      "type": "string",
+      "description": "Tipo o escala de magnitud reportada (Mw, mww, mb, ML, Me, md, etc.).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "autor_solucion",
+      "type": "string",
+      "description": "Autor o red que calculó la solución hipocentral preferida (p. ej. CSN, GUC, LIM, SJA, US, GFZ, USP).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "catalogo_origen",
+      "type": "string",
+      "description": "Subcatálogo o boletín de origen reportado por el servicio FDSN.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "contribuyente_original",
+      "type": "string",
+      "description": "Agencia contribuyente original reportada en la cabecera FDSN (clave para atribución regional).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "id_contribuyente",
+      "type": "string",
+      "description": "Identificador asignado por la agencia contribuyente original.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "region_texto",
+      "type": "string",
+      "description": "Denominación geográfica o región Flinn-Engdahl reportada por la agencia.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "tipo_evento",
+      "type": "string",
+      "description": "Tipo de evento sísmico reportado (earthquake, quarry blast, etc.).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "url_evento",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de consulta o ficha del evento en la agencia fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "licencia_origen",
+      "type": "string",
+      "description": "Identificador SPDX o referencia oficial de licencia/términos de la fuente.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "atribucion_texto",
+      "type": "string",
+      "description": "Texto canónico de atribución institucional para este registro.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de extracción/normalización (ISO-8601, almacenada como string).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "momento_escalar_dyn_cm",
+      "type": "number",
+      "description": "Momento sísmico escalar M0 en dinas-centímetro (Global CMT).",
+      "constraints": {
+        "required": false,
+        "minimum": 0
+      }
+    },
+    {
+      "name": "strike_1",
+      "type": "integer",
+      "description": "Rumbo (strike) del primer plano nodal del tensor de momento (0–360 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 360
+      }
+    },
+    {
+      "name": "dip_1",
+      "type": "integer",
+      "description": "Buzamiento (dip) del primer plano nodal (0–90 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "rake_1",
+      "type": "integer",
+      "description": "Ángulo de deslizamiento (rake/slip) del primer plano nodal (-180 a 180 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": -180,
+        "maximum": 180
+      }
+    },
+    {
+      "name": "strike_2",
+      "type": "integer",
+      "description": "Rumbo (strike) del segundo plano nodal del tensor de momento (0–360 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 360
+      }
+    },
+    {
+      "name": "dip_2",
+      "type": "integer",
+      "description": "Buzamiento (dip) del segundo plano nodal (0–90 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": 0,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "rake_2",
+      "type": "integer",
+      "description": "Ángulo de deslizamiento (rake/slip) del segundo plano nodal (-180 a 180 grados).",
+      "constraints": {
+        "required": false,
+        "minimum": -180,
+        "maximum": 180
+      }
+    }
+  ],
+  "primaryKey": [
+    "evento_id_agencia"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

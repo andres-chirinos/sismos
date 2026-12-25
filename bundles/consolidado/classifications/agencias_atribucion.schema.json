@@ -1,0 +1,90 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "agencia_codigo",
+      "type": "string",
+      "description": "Código canónico de la agencia/bundle fuente.",
+      "constraints": {
+        "required": true,
+        "unique": true
+      }
+    },
+    {
+      "name": "nombre_institucional",
+      "type": "string",
+      "description": "Nombre oficial de la institución u observatorio.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "bundle_origen",
+      "type": "string",
+      "description": "Subcarpeta del bundle ODKN independiente dentro de andres-chirinos/sismos.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "pais_o_region",
+      "type": "string",
+      "description": "Código ISO de país o ámbito regional/global.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "licencia_spdx",
+      "type": "string",
+      "description": "Identificador SPDX de licencia de los datos de origen.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "estado_extraccion",
+      "type": "string",
+      "description": "Estado operativo de actualización (active, frozen_snapshot o suspended_automation).",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "active",
+          "frozen_snapshot",
+          "suspended_automation"
+        ]
+      }
+    },
+    {
+      "name": "url_portal",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial del portal o servicio FDSNWS.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "url_evento_plantilla",
+      "type": "string",
+      "description": "Plantilla URI para reconstruir el enlace oficial de cada evento a partir de evento_id_agencia.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "atribucion_oficial",
+      "type": "string",
+      "description": "Cadena completa de atribución institucional y cita científica obligatoria.",
+      "constraints": {
+        "required": true
+      }
+    }
+  ],
+  "primaryKey": [
+    "agencia_codigo"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

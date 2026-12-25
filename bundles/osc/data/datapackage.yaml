@@ -1,0 +1,88 @@
+name: sismos
+title: "Sismología de Bolivia — Observatorio San Calixto"
+description: "Paquete de datos abiertos sobre sismicidad de Bolivia y su entorno regional del Observatorio San Calixto (OSC): catálogo histórico congelado Joomla, eventos validados activos WordPress, detecciones automáticas preliminares, red de estaciones sísmicas, metadatos diarios de helicorders, catálogo documental y glosario sísmico."
+licenses:
+  - name: CC-BY-4.0
+    title: "Creative Commons Attribution 4.0 International"
+    path: "https://creativecommons.org/licenses/by/4.0/"
+sources:
+  - title: "Observatorio San Calixto (OSC)"
+    path: "https://osc.org.bo/"
+resources:
+  - name: sismology_historica
+    path: sismology_historica.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismology_historica.schema.json
+  - name: sismology_historica_parquet
+    path: sismology_historica.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismology_historica.schema.json
+  - name: sismology
+    path: sismology.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismology.schema.json
+  - name: sismology_parquet
+    path: sismology.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismology.schema.json
+  - name: sismology_preliminar
+    path: sismology_preliminar.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismology_preliminar.schema.json
+  - name: sismology_preliminar_parquet
+    path: sismology_preliminar.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismology_preliminar.schema.json
+  - name: estaciones_sismicas
+    path: estaciones_sismicas.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: estaciones_sismicas.schema.json
+  - name: estaciones_sismicas_parquet
+    path: estaciones_sismicas.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: estaciones_sismicas.schema.json
+  - name: registros_helicorders
+    path: registros_helicorders.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: registros_helicorders.schema.json
+  - name: registros_helicorders_parquet
+    path: registros_helicorders.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: registros_helicorders.schema.json
+  - name: publicaciones_osc
+    path: publicaciones_osc.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: publicaciones_osc.schema.json
+  - name: publicaciones_osc_parquet
+    path: publicaciones_osc.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: publicaciones_osc.schema.json
+  - name: glosario_sismico
+    path: glosario_sismico.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: glosario_sismico.schema.json
+  - name: glosario_sismico_parquet
+    path: glosario_sismico.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: glosario_sismico.schema.json

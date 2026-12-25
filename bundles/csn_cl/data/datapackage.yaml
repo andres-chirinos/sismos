@@ -1,0 +1,21 @@
+name: sismos-csn_cl
+title: "Sismología Cuadrante Bolivia — CSN Chile Relocalizado 2009–2020 (Zenodo)"
+description: "Subconjunto en el cuadrante extendido de Bolivia [-75.0, -28.0, -52.0, -5.0] (2009–2020, M >= 3.0) del Catálogo Sísmico Chileno Relocalizado del CSN / Universidad de Chile publicado en Zenodo bajo CC-BY-4.0."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://creativecommons.org/licenses/by/4.0/"
+sources:
+  - title: "Centro Sismológico Nacional (CSN) — Universidad de Chile (vía Zenodo DOI 10.5281/zenodo.13146436)"
+    path: "https://zenodo.org/records/13146436"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json

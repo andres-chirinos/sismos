@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/sismologia_preliminar",
+  "resources": [
+    {
+      "id": "sismology-preliminar-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismology_preliminar.parquet",
+      "contract_ref": "data/sismology_preliminar.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 1048576
+    },
+    {
+      "id": "sismology-preliminar-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismology_preliminar.csv",
+      "contract_ref": "data/sismology_preliminar.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 1048576
+    }
+  ]
+}

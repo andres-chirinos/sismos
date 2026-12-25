@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.4",
+  "concept_id": "datasets/sismos_consolidado",
+  "resources": [
+    {
+      "id": "sismos_consolidado-parquet-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismos_consolidado.parquet",
+      "contract_ref": "data/sismos_consolidado.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "column-projection",
+        "aggregation"
+      ],
+      "max_bytes_hint": 11317776
+    },
+    {
+      "id": "sismos_consolidado-csv-l0",
+      "access_kind": "tabular-descriptor",
+      "distribution_ref": "data/sismos_consolidado.csv",
+      "contract_ref": "data/sismos_consolidado.schema.json",
+      "connector_id": "duckdb-tabular",
+      "capabilities": [
+        "sql-filter",
+        "streaming-csv"
+      ],
+      "max_bytes_hint": 33879930
+    }
+  ]
+}

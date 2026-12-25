@@ -1,0 +1,4 @@
+code,label,parent_code,valid_from,valid_to,notes
+superficial_osc,Sismo superficial OSC (0 - 75 km),,2026-12-16,,Leyenda /sismicidad/ del portal WordPress OSC 2026: Superficial (0 - 75 km); condicion JS getColorProfundidad(prof): prof <= 75 (#72979f).
+intermedio_osc,Sismo intermedio OSC (75 - 350 km),,2026-12-16,,Leyenda /sismicidad/ del portal WordPress OSC 2026: Intermedio (75 - 350 km); condicion JS getColorProfundidad(prof): 75 < prof <= 350 (#02314b).
+profundo_osc,Sismo profundo OSC (> 350 km),,2026-12-16,,Leyenda /sismicidad/ del portal WordPress OSC 2026: Profundo (> 350 km); condicion JS getColorProfundidad(prof): prof > 350 (#721514).

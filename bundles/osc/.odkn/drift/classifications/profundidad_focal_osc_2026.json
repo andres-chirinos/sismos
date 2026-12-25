@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "classifications/profundidad_focal_osc_2026",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 651,
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 3
+      },
+      "target_ref": "classifications/profundidad_focal_osc_2026.csv",
+      "target_sha256": "f59e244112ad9cca781c0c423c258379463e60ffbd8f6ae2f3cdd270561fedcb"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

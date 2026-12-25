@@ -1,0 +1,21 @@
+name: sismos-gfz
+title: "Sismología Cuadrante Bolivia — GFZ GEOFON + Red IPOC (Europa)"
+description: "Catálogo sísmico abierto del GFZ German Research Centre for Geosciences (GEOFON FDSNWS, CC-BY-4.0) con cobertura andina reforzada por la red IPOC (CX) en [-75.0, -28.0, -52.0, -5.0]."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://creativecommons.org/licenses/by/4.0/"
+sources:
+  - title: "GFZ German Research Centre for Geosciences — GEOFON Program"
+    path: "https://geofon.gfz.de/fdsnws/event/1/"
+resources:
+  - name: fdsn_events
+    path: fdsn_events.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: fdsn_events.schema.json
+  - name: fdsn_events_parquet
+    path: fdsn_events.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: fdsn_events.schema.json

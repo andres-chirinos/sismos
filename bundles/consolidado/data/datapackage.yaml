@@ -1,0 +1,29 @@
+name: sismos-consolidado
+title: "Sismología Consolidada Multiagencia — Cuadrante de Bolivia"
+description: "Catálogo maestro deduplicado y triangulado en el cuadrante extendido de Bolivia [-75.0, -28.0, -52.0, -5.0] integrando OSC Bolivia, USGS, EMSC, GFZ GEOFON, USP/RSBR Brasil, ISC, Global CMT y CSN Chile con trazabilidad y atribución por evento."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://creativecommons.org/licenses/by/4.0/"
+resources:
+  - name: sismos_consolidado
+    path: sismos_consolidado.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismos_consolidado.schema.json
+  - name: sismos_consolidado_parquet
+    path: sismos_consolidado.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismos_consolidado.schema.json
+  - name: sismos_fuentes_enlace
+    path: sismos_fuentes_enlace.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: sismos_fuentes_enlace.schema.json
+  - name: sismos_fuentes_enlace_parquet
+    path: sismos_fuentes_enlace.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: sismos_fuentes_enlace.schema.json

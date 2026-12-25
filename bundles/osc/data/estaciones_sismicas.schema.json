@@ -1,0 +1,127 @@
+{
+  "$schema": "https://specs.frictionlessdata.io/schemas/table-schema.json",
+  "fields": [
+    {
+      "name": "codigo_estacion",
+      "type": "string",
+      "description": "Código único FDSN/OSC de la estación sísmica (ej. LPAZ, BBOB, SOEA).",
+      "constraints": {
+        "required": true,
+        "unique": true,
+        "pattern": "^[A-Z0-9]{3,6}$"
+      }
+    },
+    {
+      "name": "prefijo_fdsn",
+      "type": "string",
+      "description": "Prefijo real STA_CHA_NET_LOC extraído de la URL del GIF helicorder (ej. AOEA_HNZ_BV_00, BBOB_SHZ_BV_--, LPAZ_SHZ_GT_10).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "region",
+      "type": "string",
+      "description": "Localidad o región de emplazamiento de la estación sísmica.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "tipo_sensor",
+      "type": "string",
+      "description": "Tipo de sensor instalado (acelerómetro, sismómetro de corto período o banda ancha).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "canales",
+      "type": "string",
+      "description": "Canales registrados reportados por el portal (normalizando las variantes Canal:, Canales: y Canal(es):).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "transmision",
+      "type": "string",
+      "description": "Medio de transmisión de datos de la estación (radiofrecuencia, internet móvil, enlace satelital).",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "caracteristicas",
+      "type": "string",
+      "description": "Descripción técnica adicional reportada bajo el campo 'Caracteristicas' en /helis/.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "latitud",
+      "type": "number",
+      "description": "Latitud geográfica de la estación sísmica en grados decimales (WGS84).",
+      "constraints": {
+        "required": true,
+        "minimum": -90,
+        "maximum": 90
+      }
+    },
+    {
+      "name": "longitud",
+      "type": "number",
+      "description": "Longitud geográfica de la estación sísmica en grados decimales (WGS84).",
+      "constraints": {
+        "required": true,
+        "minimum": -180,
+        "maximum": 180
+      }
+    },
+    {
+      "name": "url_foto",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la fotografía de referencia de la estación sísmica.",
+      "constraints": {
+        "required": false
+      }
+    },
+    {
+      "name": "url_pagina",
+      "type": "string",
+      "format": "uri",
+      "description": "URL oficial de la ficha y visor de helicorders de la estación (/helis/?est=<codigo_estacion>).",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "fuente",
+      "type": "string",
+      "description": "Identificador canónico de la institución fuente.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "observatorio_san_calixto"
+        ]
+      }
+    },
+    {
+      "name": "capturado_en",
+      "type": "string",
+      "description": "Marca temporal UTC de captura del registro en formato literal YYYY-MM-DD HH:MM:SS.",
+      "constraints": {
+        "required": true,
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$"
+      }
+    }
+  ],
+  "primaryKey": [
+    "codigo_estacion"
+  ],
+  "missingValues": [
+    ""
+  ]
+}

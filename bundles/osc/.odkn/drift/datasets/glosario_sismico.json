@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "datasets/glosario_sismico",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 19606,
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 72
+      },
+      "target_ref": "data/glosario_sismico.csv",
+      "target_sha256": "12c23bb1ca3009e73ecf9a6cad15bfdefb6e6e4748b3708cc3c5591ae010b712"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-12-24T20:32:31Z",
+  "concept_id": "datasets/sismologia_preliminar",
+  "distributions": [
+    {
+      "observed_profile": {
+        "byte_size": 21411,
+        "observed_temporal": {
+          "end": "2026-12-23T09:11:11Z",
+          "start": "2026-08-20T19:05:13Z"
+        },
+        "profiled_at": "2026-12-24T20:32:31Z",
+        "row_count": 44
+      },
+      "target_ref": "data/sismology_preliminar.csv",
+      "target_sha256": "d403bbefb2c898b664811d64c5c50586987f788673820c9d5d0925fe8cd7e9e5"
+    }
+  ],
+  "evidence_class": "observed_attestation",
+  "status": "ok"
+}

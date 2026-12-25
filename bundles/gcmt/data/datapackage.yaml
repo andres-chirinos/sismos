@@ -1,0 +1,21 @@
+name: sismos-gcmt
+title: "Tensores de Momento Cuadrante Bolivia — Global CMT (EE.UU.)"
+description: "Catálogo de tensores de momento centroide (Mw y planos nodales strike/dip/rake) del Global CMT Project (Lamont-Doherty / Harvard) en [-75.0, -28.0, -52.0, -5.0] desde 2009."
+licenses:
+  - name: CC-BY-4.0
+    path: "https://www.globalcmt.org/CMTcite.html"
+sources:
+  - title: "Global Centroid Moment Tensor (Global CMT) Project — Lamont-Doherty Earth Observatory"
+    path: "https://www.globalcmt.org/CMTfiles.html"
+resources:
+  - name: gcmt_moment_tensors
+    path: gcmt_moment_tensors.csv
+    format: csv
+    mediatype: text/csv
+    encoding: utf-8
+    schema: gcmt_moment_tensors.schema.json
+  - name: gcmt_moment_tensors_parquet
+    path: gcmt_moment_tensors.parquet
+    format: parquet
+    mediatype: application/vnd.apache.parquet
+    schema: gcmt_moment_tensors.schema.json
