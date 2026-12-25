@@ -1,0 +1,80 @@
+name: Deploy Editorial Explorer to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Sincronizar datos y compilar sitio Astro 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repositorio sismos
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Configurar uv (Python)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Sincronizar datos en modo solo lectura (bundles/ -> dashboard/public/data/)
+        run: |
+          uv run --with pandas --with pyarrow --with numpy --with shapely python3 dashboard/scripts/sync_data.py
+
+      - name: Instalar dependencias del explorador web
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Compilar sitio estático Astro 5
+        working-directory: dashboard
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Publicar paquetes ODKN junto al explorador público (base_uri canónico)
+        run: |
+          cp -r bundles dashboard/dist/bundles
+          cp bundles.yaml dashboard/dist/bundles.yaml
+
+      - name: Subir artefacto para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard/dist
+
+  deploy:
+    name: Desplegar en GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

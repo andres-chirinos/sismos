@@ -1,0 +1,532 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Mapa"
+  eyebrow="Cartografía histórica · 2009–2026"
+  subtitle="Exploración espacial de sismos históricos en Bolivia y países vecinos, destacando los eventos más fuertes y su comparación entre agencias."
+  source="Catálogo consolidado · 19.998 epicentros mapeados"
+  active="mapa"
+>
+  <section class="controls-bar" aria-label="Filtros del mapa histórico">
+    <div class="control-group">
+      <span class="control-label">Encuadre</span>
+      <div class="segmented" role="group" aria-label="Encuadre geográfico">
+        <button type="button" class="active" data-map-scope="region" aria-pressed="true">Región</button>
+        <button type="button" data-map-scope="bolivia" aria-pressed="false">Bolivia</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="min-mag">Magnitud mínima: <strong id="min-mag-val">4,0</strong></label>
+      <input id="min-mag" type="range" min="3.0" max="6.5" step="0.5" value="4.0" />
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="year-from">Desde</label>
+      <select id="year-from" class="control-select"></select>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="year-to">Hasta</label>
+      <select id="year-to" class="control-select"></select>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="depth-filter">Profundidad</label>
+      <select id="depth-filter" class="control-select">
+        <option value="all">Todas</option>
+        <option value="0">Superficial (&lt; 70 km)</option>
+        <option value="1">Intermedia (70–300 km)</option>
+        <option value="2">Profunda (≥ 300 km)</option>
+      </select>
+    </div>
+
+    <div class="control-group" style="margin-left:auto;">
+      <span class="control-label">Visibles</span>
+      <span id="visible-count" class="pill pill-navy" style="padding:6px 10px;">—</span>
+    </div>
+  </section>
+
+  <section class="grid-12">
+    <article class="card span-8">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Cartografía</h2>
+          <p class="card-desc">Los anillos dobles señalan sismos importantes; haga clic en cualquiera para ver su detalle multiagencia</p>
+        </div>
+        <label style="font-size:0.82rem;color:var(--ink-muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+          <input id="toggle-labels" type="checkbox" checked />
+          Etiquetas
+        </label>
+      </div>
+
+      <div id="hist-map-stage" class="map-stage" style="aspect-ratio: 1 / 0.96;">
+        <canvas id="hist-canvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+        <svg id="hist-svg" viewBox="0 0 760 730" role="img" aria-label="Mapa histórico de sismos en Bolivia y la región andina" style="position:relative;width:100%;height:100%;display:block;"></svg>
+        <div
+          id="hist-tooltip"
+          style="display:none;position:absolute;pointer-events:none;background:#FFFFFF;border:1px solid #CBC8BF;border-radius:4px;padding:7px 10px;font-size:0.78rem;color:#1C2126;max-width:250px;z-index:10;"
+        ></div>
+      </div>
+
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#B84A39"></span>Superficial (&lt;70 km)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#C27D2C"></span>Intermedia (70–300 km)</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1D4E6E"></span>Profunda (≥300 km)</span>
+        <span class="legend-item">
+          <span style="width:12px;height:12px;border-radius:50%;border:2px solid #B84A39;background:rgba(184,74,57,0.18);display:inline-block;"></span>
+          Sismo importante (clic para inspeccionar)
+        </span>
+      </div>
+    </article>
+
+    <article class="card span-4">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Importantes</h2>
+          <p class="card-desc">Eventos destacados dentro de los filtros activos</p>
+        </div>
+        <span id="notable-count" class="pill pill-red">—</span>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Lista de sismos importantes" style="max-height:665px;overflow-y:auto;">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Ubicación</th>
+              <th class="num">Mag.</th>
+            </tr>
+          </thead>
+          <tbody id="notable-list"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <dialog id="event-dialog" class="editorial-dialog" aria-labelledby="event-dialog-title">
+    <div class="dialog-head">
+      <h2 id="event-dialog-title" class="card-title">Detalle</h2>
+      <button type="button" class="dialog-close" id="close-event-dialog">Cerrar</button>
+    </div>
+    <div id="event-dialog-body" class="dialog-body"></div>
+  </dialog>
+
+  <script>
+    import { geoMercator, geoPath } from "d3-geo";
+    import { BOLIVIA_DEPARTMENTS, QUADRANT_COUNTRIES, depthColor, fmtDec, fmtInt, escapeHtml } from "../lib/geo.js";
+
+    const base = document.body.dataset.base || "/";
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const W = 760;
+    const H = 730;
+
+    const canvas = document.getElementById("hist-canvas") as HTMLCanvasElement;
+    const svg = document.getElementById("hist-svg") as unknown as SVGSVGElement;
+    const tooltip = document.getElementById("hist-tooltip")!;
+    const minMagInput = document.getElementById("min-mag") as HTMLInputElement;
+    const minMagVal = document.getElementById("min-mag-val")!;
+    const yearFromSel = document.getElementById("year-from") as HTMLSelectElement;
+    const yearToSel = document.getElementById("year-to") as HTMLSelectElement;
+    const depthSel = document.getElementById("depth-filter") as HTMLSelectElement;
+    const labelsChk = document.getElementById("toggle-labels") as HTMLInputElement;
+    const visibleCount = document.getElementById("visible-count")!;
+    const notableCount = document.getElementById("notable-count")!;
+    const notableList = document.getElementById("notable-list")!;
+    const evDialog = document.getElementById("event-dialog") as HTMLDialogElement;
+    const evDialogBody = document.getElementById("event-dialog-body")!;
+    const closeEvBtn = document.getElementById("close-event-dialog")!;
+
+    for (let y = 2009; y <= 2026; y++) {
+      yearFromSel.add(new Option(String(y), String(y), y === 2009, y === 2009));
+      yearToSel.add(new Option(String(y), String(y), y === 2026, y === 2026));
+    }
+
+    let scope: "region" | "bolivia" = "region";
+    let histEvents: any[] = [];
+    let notableEvents: any[] = [];
+    let selectedEventId: string | null = null;
+
+    function buildProjection() {
+      if (scope === "bolivia") {
+        return geoMercator().fitExtent(
+          [
+            [28, 24],
+            [W - 28, H - 24],
+          ],
+          BOLIVIA_DEPARTMENTS as any
+        );
+      }
+      return geoMercator().fitExtent(
+        [
+          [16, 16],
+          [W - 16, H - 16],
+        ],
+        {
+          type: "Feature",
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [-75.2, -4.8],
+                [-51.8, -4.8],
+                [-51.8, -28.2],
+                [-75.2, -28.2],
+                [-75.2, -4.8],
+              ],
+            ],
+          },
+          properties: {},
+        } as any
+      );
+    }
+
+    function openEventDetail(ev: any) {
+      selectedEventId = ev.id;
+      const focalHtml =
+        ev.mw != null && ev.strike != null
+          ? `<div class="note-box" style="margin:12px 0;">
+               <strong>Mecanismo focal (Global CMT):</strong> Magnitud de momento <strong>Mw ${fmtDec(ev.mw, 2)}</strong> ·
+               Plano nodal: rumbo ${ev.strike}°, buzamiento ${ev.dip}°, deslizamiento ${ev.rake}°.
+             </div>`
+          : "";
+      const intensHtml = ev.intensidad
+        ? `<p style="margin:8px 0 0;font-size:0.86rem;"><strong>Intensidad reportada:</strong> ${escapeHtml(ev.intensidad)}</p>`
+        : "";
+      const solsHtml = (ev.soluciones || [])
+        .map(
+          (s: any) => `
+          <tr>
+            <td>
+              <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(s.agencia)}</strong></a><br />
+              <span style="font-size:0.74rem;color:var(--ink-muted)">${escapeHtml(s.licencia)}</span>
+            </td>
+            <td class="num">${fmtDec(s.magnitud, 2)} ${escapeHtml(s.escala)}</td>
+            <td class="num">${s.profundidad != null ? `${fmtDec(s.profundidad, 1)} km` : "—"}</td>
+            <td class="num">${fmtDec(s.distancia_km, 1)} km</td>
+            <td>
+              ${s.hipocentro_preferido ? '<span class="pill pill-navy">Hipocentro</span> ' : ""}
+              ${s.magnitud_preferida ? '<span class="pill pill-red">Magnitud</span>' : ""}
+            </td>
+          </tr>`
+        )
+        .join("");
+
+      evDialogBody.innerHTML = `
+        <p class="page-eyebrow">${escapeHtml(ev.fecha)} · ${escapeHtml(ev.hora_bolivia)} (hora de Bolivia)</p>
+        <h3 class="card-subhead" style="font-size:1.3rem;margin-bottom:8px;">${escapeHtml(ev.region)}</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <span class="pill pill-red">Magnitud ${fmtDec(ev.magnitud, 2)} ${escapeHtml(ev.escala)}</span>
+          <span class="pill pill-navy">${escapeHtml(ev.regimen)} (${ev.profundidad != null ? `${fmtDec(ev.profundidad, 1)} km` : "—"})</span>
+          <span class="pill pill-neutral">${fmtInt(ev.n_fuentes)} agencias · dispersión ${fmtDec(ev.dispersion_km, 1)} km</span>
+          ${ev.departamento ? `<span class="pill pill-ochre">${escapeHtml(ev.departamento)}, Bolivia</span>` : ""}
+        </div>
+        <p style="margin:0 0 6px;font-size:0.86rem;color:var(--ink-muted);">
+          Coordenadas: <strong>${fmtDec(ev.lat, 4)}°, ${fmtDec(ev.lon, 4)}°</strong> · Hora universal: ${escapeHtml(ev.hora_utc)}
+        </p>
+        ${intensHtml}
+        ${focalHtml}
+        <h3 class="card-subhead" style="margin-top:16px;">Agencias</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Soluciones reportadas por agencia">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th>Agencia</th>
+                <th class="num">Magnitud</th>
+                <th class="num">Profundidad</th>
+                <th class="num">Desvío</th>
+                <th>Selección</th>
+              </tr>
+            </thead>
+            <tbody>${solsHtml || '<tr><td colspan="5">Sin detalle adicional disponible.</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+      evDialog.showModal();
+      render();
+    }
+
+    closeEvBtn.addEventListener("click", () => evDialog.close());
+    evDialog.addEventListener("click", (e) => {
+      if (e.target === evDialog) evDialog.close();
+    });
+
+    function render() {
+      const minMag = parseFloat(minMagInput.value);
+      minMagVal.textContent = fmtDec(minMag, 1);
+      const yFrom = Math.min(parseInt(yearFromSel.value, 10), parseInt(yearToSel.value, 10));
+      const yTo = Math.max(parseInt(yearFromSel.value, 10), parseInt(yearToSel.value, 10));
+      const dFilter = depthSel.value;
+      const showLabels = labelsChk.checked;
+
+      const proj = buildProjection();
+      const pathGen = geoPath(proj);
+
+      // 1. Draw SVG base map (countries + Bolivia 9 departments) + notable markers
+      svg.innerHTML = "";
+      const bgGroup = document.createElementNS(SVG_NS, "g");
+
+      for (const feat of QUADRANT_COUNTRIES.features as any[]) {
+        const isBol = feat.properties.iso3 === "BOL";
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", isBol ? "#FFFFFF" : "#ECEAE3");
+        p.setAttribute("stroke", isBol ? "#848C94" : "#D4D1C8");
+        p.setAttribute("stroke-width", isBol ? "1.3" : "0.8");
+        bgGroup.appendChild(p);
+      }
+
+      for (const feat of BOLIVIA_DEPARTMENTS.features as any[]) {
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", "#FFFFFF");
+        p.setAttribute("stroke", "#CBC8BF");
+        p.setAttribute("stroke-width", scope === "bolivia" ? "1.2" : "0.9");
+        bgGroup.appendChild(p);
+
+        const [tx, ty] = proj([feat.properties.cx, feat.properties.cy]) || [0, 0];
+        if (scope === "bolivia") {
+          const txt = document.createElementNS(SVG_NS, "text");
+          txt.setAttribute("x", tx.toFixed(1));
+          txt.setAttribute("y", ty.toFixed(1));
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("font-size", "11");
+          txt.setAttribute("font-weight", "600");
+          txt.setAttribute("fill", "#848C94");
+          txt.setAttribute("pointer-events", "none");
+          txt.textContent = feat.properties.name;
+          bgGroup.appendChild(txt);
+        }
+      }
+
+      // Country labels in region view
+      if (scope === "region") {
+        const countryLabels = [
+          { name: "BOLIVIA", lon: -64.5, lat: -16.8, strong: true },
+          { name: "PERÚ", lon: -73.0, lat: -11.5, strong: false },
+          { name: "CHILE", lon: -70.6, lat: -24.5, strong: false },
+          { name: "BRASIL", lon: -56.5, lat: -12.0, strong: false },
+          { name: "ARGENTINA", lon: -65.5, lat: -26.2, strong: false },
+          { name: "PARAGUAY", lon: -58.5, lat: -23.3, strong: false },
+        ];
+        for (const cl of countryLabels) {
+          const pt = proj([cl.lon, cl.lat]);
+          if (!pt) continue;
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("x", pt[0].toFixed(1));
+          t.setAttribute("y", pt[1].toFixed(1));
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("font-size", cl.strong ? "12" : "10");
+          t.setAttribute("font-weight", cl.strong ? "700" : "600");
+          t.setAttribute("letter-spacing", "0.14em");
+          t.setAttribute("fill", cl.strong ? "#5A626A" : "#9BA1A6");
+          t.setAttribute("pointer-events", "none");
+          t.textContent = cl.name;
+          bgGroup.appendChild(t);
+        }
+      }
+      svg.appendChild(bgGroup);
+
+      // 2. Render background historical events onto Canvas for silky-smooth speed
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext("2d")!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      let shown = 0;
+      for (const e of histEvents) {
+        // [id, fecha, anio, lat, lon, prof, mag, regimen(0..3), bolivia(0/1), fuentes, region, dept]
+        const yr = e[2];
+        const mag = e[6] ?? 0;
+        const reg = e[7];
+        const isBol = e[8] === 1;
+        if (yr < yFrom || yr > yTo) continue;
+        if (mag < minMag) continue;
+        if (scope === "bolivia" && !isBol) continue;
+        if (dFilter !== "all" && String(reg) !== dFilter) continue;
+
+        const pt = proj([e[4], e[3]]);
+        if (!pt || pt[0] < -10 || pt[0] > W + 10 || pt[1] < -10 || pt[1] > H + 10) continue;
+        shown++;
+        const r = Math.max(1.5, Math.min(8, (mag - 2.4) * 1.45));
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], r, 0, Math.PI * 2);
+        ctx.fillStyle = depthColor(reg);
+        ctx.globalAlpha = mag >= 5.5 ? 0.52 : 0.28;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      visibleCount.textContent = `${fmtInt(shown)} sismos`;
+
+      // 3. Draw clickable SVG notable earthquake pins + callout labels
+      const regMap: Record<string, string> = { "0": "Superficial", "1": "Intermedia", "2": "Profunda" };
+      const filteredNotables = notableEvents.filter((ev) => {
+        if (ev.anio < yFrom || ev.anio > yTo) return false;
+        if ((ev.magnitud || 0) < Math.max(minMag, scope === "bolivia" ? 4.0 : 5.5)) return false;
+        if (scope === "bolivia" && !ev.en_bolivia) return false;
+        if (dFilter !== "all" && ev.regimen !== regMap[dFilter]) return false;
+        return true;
+      });
+      notableCount.textContent = `${fmtInt(filteredNotables.length)}`;
+
+      const pinGroup = document.createElementNS(SVG_NS, "g");
+      const labelGroup = document.createElementNS(SVG_NS, "g");
+      const placedLabels: Array<[number, number]> = [];
+
+      const bySize = [...filteredNotables].sort((a, b) => (b.magnitud || 0) - (a.magnitud || 0));
+      for (const ev of bySize) {
+        const pt = proj([ev.lon, ev.lat]);
+        if (!pt || pt[0] < 4 || pt[0] > W - 4 || pt[1] < 4 || pt[1] > H - 4) continue;
+        const mag = ev.magnitud || 5.0;
+        const rad = Math.max(4.5, Math.min(13, (mag - 4.2) * 3.1));
+        const col = depthColor(ev.regimen);
+        const isSel = ev.id === selectedEventId;
+
+        const g = document.createElementNS(SVG_NS, "g");
+        g.style.cursor = "pointer";
+        g.setAttribute("tabindex", "0");
+        g.setAttribute("role", "button");
+        g.setAttribute("aria-label", `M ${ev.magnitud} ${ev.region} ${ev.fecha}`);
+
+        const halo = document.createElementNS(SVG_NS, "circle");
+        halo.setAttribute("cx", pt[0].toFixed(1));
+        halo.setAttribute("cy", pt[1].toFixed(1));
+        halo.setAttribute("r", (rad + (isSel ? 5 : 3)).toFixed(1));
+        halo.setAttribute("fill", "none");
+        halo.setAttribute("stroke", isSel ? "#1C2126" : col);
+        halo.setAttribute("stroke-width", isSel ? "2" : "1.1");
+        halo.setAttribute("stroke-opacity", isSel ? "0.95" : "0.6");
+        g.appendChild(halo);
+
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("cx", pt[0].toFixed(1));
+        dot.setAttribute("cy", pt[1].toFixed(1));
+        dot.setAttribute("r", rad.toFixed(1));
+        dot.setAttribute("fill", col);
+        dot.setAttribute("fill-opacity", "0.86");
+        dot.setAttribute("stroke", "#FFFFFF");
+        dot.setAttribute("stroke-width", "1.1");
+        g.appendChild(dot);
+
+        g.addEventListener("mouseenter", () => {
+          tooltip.style.display = "block";
+          tooltip.innerHTML = `
+            <strong>M ${fmtDec(ev.magnitud, 1)} · ${escapeHtml(ev.region)}</strong><br />
+            ${escapeHtml(ev.fecha)} · ${escapeHtml(ev.regimen)} (${ev.profundidad != null ? `${fmtDec(ev.profundidad, 0)} km` : "—"})<br />
+            <span style="color:#5A626A">${fmtInt(ev.n_fuentes)} agencias · clic para detalle</span>
+          `;
+          const stage = document.getElementById("hist-map-stage")!;
+          const rx = (pt[0] / W) * stage.clientWidth;
+          const ry = (pt[1] / H) * stage.clientHeight;
+          tooltip.style.left = `${Math.min(stage.clientWidth - 255, Math.max(8, rx + 12))}px`;
+          tooltip.style.top = `${Math.max(8, ry - 18)}px`;
+        });
+        g.addEventListener("mouseleave", () => {
+          tooltip.style.display = "none";
+        });
+        g.addEventListener("click", () => openEventDetail(ev));
+        g.addEventListener("keydown", (ke) => {
+          if (ke.key === "Enter" || ke.key === " ") {
+            ke.preventDefault();
+            openEventDetail(ev);
+          }
+        });
+        pinGroup.appendChild(g);
+
+        // Non-overlapping labels for top iconic earthquakes
+        if (showLabels && ev.destacado) {
+          const tooClose = placedLabels.some(([lx, ly]) => Math.hypot(lx - pt[0], ly - pt[1]) < 48);
+          if (!tooClose && placedLabels.length < 14) {
+            placedLabels.push([pt[0], pt[1]]);
+            const lbl = document.createElementNS(SVG_NS, "text");
+            const dx = pt[0] > W - 130 ? -rad - 6 : rad + 6;
+            lbl.setAttribute("x", (pt[0] + dx).toFixed(1));
+            lbl.setAttribute("y", (pt[1] + 3).toFixed(1));
+            lbl.setAttribute("text-anchor", dx < 0 ? "end" : "start");
+            lbl.setAttribute("font-size", "10");
+            lbl.setAttribute("font-weight", "600");
+            lbl.setAttribute("fill", "#1C2126");
+            lbl.setAttribute("paint-order", "stroke");
+            lbl.setAttribute("stroke", "#FFFFFF");
+            lbl.setAttribute("stroke-width", "3");
+            lbl.setAttribute("pointer-events", "none");
+            lbl.textContent = `M ${fmtDec(ev.magnitud, 1)} (${ev.anio})`;
+            labelGroup.appendChild(lbl);
+          }
+        }
+      }
+
+      svg.appendChild(pinGroup);
+      svg.appendChild(labelGroup);
+
+      // 4. Populate right-side list of important earthquakes
+      notableList.innerHTML = bySize
+        .slice(0, 80)
+        .map(
+          (ev) => `
+        <tr class="clickable" data-ev-id="${escapeHtml(ev.id)}" style="${ev.id === selectedEventId ? "background:var(--accent-soft)" : ""}">
+          <td style="white-space:nowrap">${escapeHtml(ev.fecha)}</td>
+          <td>
+            <strong>${escapeHtml(ev.region)}</strong><br />
+            <span style="font-size:0.74rem;color:var(--ink-muted)">
+              ${escapeHtml(ev.regimen)} ${ev.profundidad != null ? `(${fmtDec(ev.profundidad, 0)} km)` : ""} · ${fmtInt(ev.n_fuentes)} ag.
+            </span>
+          </td>
+          <td class="num"><span class="pill ${ev.magnitud >= 6.5 ? "pill-red" : "pill-ochre"}">M ${fmtDec(ev.magnitud, 1)}</span></td>
+        </tr>`
+        )
+        .join("");
+
+      notableList.querySelectorAll<HTMLTableRowElement>("tr[data-ev-id]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const found = notableEvents.find((x) => x.id === tr.dataset.evId);
+          if (found) openEventDetail(found);
+        });
+      });
+    }
+
+    async function init() {
+      const [histRes, notRes] = await Promise.all([
+        fetch(`${base}data/historical_events.json`).then((r) => r.json()),
+        fetch(`${base}data/notable_events.json`).then((r) => r.json()),
+      ]);
+      histEvents = histRes.eventos;
+      notableEvents = notRes;
+
+      document.querySelectorAll<HTMLButtonElement>("[data-map-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          scope = btn.dataset.mapScope as "region" | "bolivia";
+          document.querySelectorAll<HTMLButtonElement>("[data-map-scope]").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          if (scope === "bolivia" && parseFloat(minMagInput.value) > 3.5) {
+            minMagInput.value = "3.0";
+          }
+          render();
+        });
+      });
+
+      [minMagInput, yearFromSel, yearToSel, depthSel, labelsChk].forEach((el) =>
+        el.addEventListener("input", render)
+      );
+
+      render();
+
+      // Open deep-linked event if ?evento=... is provided
+      const params = new URLSearchParams(window.location.search);
+      const deepId = params.get("evento");
+      if (deepId) {
+        const found = notableEvents.find((x) => x.id === deepId);
+        if (found) openEventDetail(found);
+      }
+    }
+
+    init();
+  </script>
+</BaseLayout>

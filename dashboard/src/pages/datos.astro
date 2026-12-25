@@ -1,0 +1,287 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Datos"
+  eyebrow="Catálogos abiertos y descargas directas"
+  subtitle="Explore, filtre y descargue en formato tabular los registros sísmicos de Bolivia, eventos importantes, estaciones y publicaciones oficiales."
+  source="Licencias abiertas CC BY 4.0 y Dominio Público"
+  active="datos"
+>
+  <section class="grid-12">
+    <article class="card span-12">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Catálogos</h2>
+          <p class="card-desc">Descargue directamente los conjuntos temáticos limpios en formato de hoja de cálculo</p>
+        </div>
+      </div>
+      <div id="catalog-cards" class="grid-12" style="margin-bottom:0;"></div>
+    </article>
+
+    <article class="card span-12">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Explorador</h2>
+          <p class="card-desc" id="explorer-desc">Consulte y ordene los registros directamente en pantalla</p>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Conjunto activo">
+          <button type="button" role="tab" class="active" data-tab="bolivia" aria-selected="true">Bolivia</button>
+          <button type="button" role="tab" data-tab="importantes" aria-selected="false">Importantes</button>
+          <button type="button" role="tab" data-tab="estaciones" aria-selected="false">Estaciones</button>
+          <button type="button" role="tab" data-tab="publicaciones" aria-selected="false">Publicaciones</button>
+        </div>
+      </div>
+
+      <div class="controls-bar" style="border:none;padding:0 0 14px;margin-bottom:0;">
+        <div class="control-group" style="flex:1;min-width:200px;">
+          <label class="control-label" for="data-search">Filtrar</label>
+          <input id="data-search" class="control-input" type="search" placeholder="Buscar por departamento, región, título o agencia..." />
+        </div>
+        <div class="control-group" id="dept-filter-wrap">
+          <label class="control-label" for="data-dept">Departamento</label>
+          <select id="data-dept" class="control-select">
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Resultados</span>
+          <span id="table-count" class="pill pill-navy" style="padding:6px 10px;">—</span>
+        </div>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla interactiva de datos sísmicos" style="max-height:540px;overflow-y:auto;">
+        <table class="editorial-table">
+          <thead id="explorer-thead"></thead>
+          <tbody id="explorer-tbody"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card span-12">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Fuentes</h2>
+          <p class="card-desc">Atribución institucional y licencias de las ocho agencias integradas</p>
+        </div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Fuentes y licencias">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Institución</th>
+              <th>País</th>
+              <th>Licencia</th>
+              <th>Estado</th>
+              <th class="num">Registros</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-fuentes"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    import { fmtInt, fmtDec, escapeHtml } from "../lib/geo.js";
+
+    const base = document.body.dataset.base || "/";
+    let catalog: any = null;
+    let notables: any[] = [];
+    let stations: any[] = [];
+    let activeTab: "bolivia" | "importantes" | "estaciones" | "publicaciones" = "bolivia";
+    let sortCol = "fecha";
+    let sortDir: "asc" | "desc" = "desc";
+
+    const searchInput = document.getElementById("data-search") as HTMLInputElement;
+    const deptSel = document.getElementById("data-dept") as HTMLSelectElement;
+    const deptWrap = document.getElementById("dept-filter-wrap")!;
+    const thead = document.getElementById("explorer-thead")!;
+    const tbody = document.getElementById("explorer-tbody")!;
+    const countPill = document.getElementById("table-count")!;
+
+    const COLUMNS: Record<string, Array<{ key: string; label: string; num?: boolean }>> = {
+      bolivia: [
+        { key: "fecha", label: "Fecha" },
+        { key: "departamento", label: "Departamento" },
+        { key: "region", label: "Región" },
+        { key: "magnitud", label: "Magnitud", num: true },
+        { key: "profundidad", label: "Profundidad", num: true },
+        { key: "regimen", label: "Régimen" },
+        { key: "agencias", label: "Agencias", num: true },
+      ],
+      importantes: [
+        { key: "fecha", label: "Fecha" },
+        { key: "region", label: "Región" },
+        { key: "magnitud", label: "Magnitud", num: true },
+        { key: "profundidad", label: "Profundidad", num: true },
+        { key: "regimen", label: "Régimen" },
+        { key: "n_fuentes", label: "Agencias", num: true },
+      ],
+      estaciones: [
+        { key: "codigo", label: "Código" },
+        { key: "nombre", label: "Estación" },
+        { key: "departamento", label: "Departamento" },
+        { key: "municipio", label: "Municipio" },
+        { key: "lat", label: "Latitud", num: true },
+        { key: "lon", label: "Longitud", num: true },
+      ],
+      publicaciones: [
+        { key: "fecha", label: "Fecha" },
+        { key: "tipo", label: "Categoría" },
+        { key: "titulo", label: "Título" },
+      ],
+    };
+
+    function getRows(): any[] {
+      if (activeTab === "bolivia") return catalog.bolivia;
+      if (activeTab === "importantes") return notables;
+      if (activeTab === "estaciones") return stations;
+      return catalog.publicaciones;
+    }
+
+    function renderTable() {
+      const cols = COLUMNS[activeTab];
+      const q = searchInput.value.trim().toLowerCase();
+      const dept = deptSel.value;
+
+      deptWrap.style.display = activeTab === "bolivia" || activeTab === "estaciones" ? "flex" : "none";
+
+      let rows = getRows().filter((r) => {
+        if (dept && (activeTab === "bolivia" || activeTab === "estaciones") && r.departamento !== dept) {
+          return false;
+        }
+        if (q) {
+          const hay = Object.values(r).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      rows = [...rows].sort((a, b) => {
+        const av = a[sortCol];
+        const bv = b[sortCol];
+        if (av == null && bv == null) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        const cmp = typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), "es");
+        return sortDir === "asc" ? cmp : -cmp;
+      });
+
+      countPill.textContent = `${fmtInt(rows.length)} filas`;
+
+      thead.innerHTML = `<tr>${cols
+        .map((c) => {
+          const arrow = sortCol === c.key ? (sortDir === "asc" ? " ▲" : " ▼") : "";
+          return `<th class="${c.num ? "num" : ""}"><button type="button" class="th-sort" data-sort="${c.key}">${c.label}${arrow}</button></th>`;
+        })
+        .join("")}</tr>`;
+
+      thead.querySelectorAll<HTMLButtonElement>("[data-sort]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.sort!;
+          if (sortCol === k) {
+            sortDir = sortDir === "asc" ? "desc" : "asc";
+          } else {
+            sortCol = k;
+            sortDir = "desc";
+          }
+          renderTable();
+        });
+      });
+
+      tbody.innerHTML = rows
+        .slice(0, 120)
+        .map((r) => {
+          const cells = cols.map((c) => {
+            const v = r[c.key];
+            if (c.key === "magnitud") {
+              return `<td class="num"><span class="pill ${v >= 6 ? "pill-red" : v >= 5 ? "pill-ochre" : "pill-neutral"}">M ${fmtDec(v, 1)}</span></td>`;
+            }
+            if (c.key === "profundidad") {
+              return `<td class="num">${v != null ? `${fmtDec(v, 1)} km` : "—"}</td>`;
+            }
+            if (c.key === "titulo" && r.url) {
+              return `<td><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)}</a></td>`;
+            }
+            if (c.num) {
+              return `<td class="num">${typeof v === "number" ? fmtDec(v, c.key === "lat" || c.key === "lon" ? 3 : 0) : "—"}</td>`;
+            }
+            return `<td>${escapeHtml(v || "—")}</td>`;
+          });
+          return `<tr>${cells.join("")}</tr>`;
+        })
+        .join("");
+    }
+
+    async function init() {
+      const [catRes, notRes, terrRes, sumRes] = await Promise.all([
+        fetch(`${base}data/explorer_catalog.json`).then((r) => r.json()),
+        fetch(`${base}data/notable_events.json`).then((r) => r.json()),
+        fetch(`${base}data/territory.json`).then((r) => r.json()),
+        fetch(`${base}data/summary.json`).then((r) => r.json()),
+      ]);
+      catalog = catRes;
+      notables = notRes;
+      stations = terrRes.estaciones;
+
+      // Populate department selector
+      const depts = [...new Set(terrRes.departamentos.map((d: any) => d.departamento))].sort() as string[];
+      for (const dep of depts) {
+        deptSel.add(new Option(dep, dep));
+      }
+
+      // Thematic dataset cards
+      document.getElementById("catalog-cards")!.innerHTML = catalog.conjuntos
+        .map(
+          (c: any) => `
+        <div class="card span-6" style="background:var(--bg);">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;">
+            <h3 class="card-subhead" style="margin:0;">${escapeHtml(c.nombre)}</h3>
+            <span class="pill pill-navy">${fmtInt(c.total)} registros</span>
+          </div>
+          <p class="card-desc" style="margin-bottom:12px;">${escapeHtml(c.descripcion)}</p>
+          <a class="btn" href="${base}${escapeHtml(c.descarga)}" download>Descargar</a>
+        </div>`
+        )
+        .join("");
+
+      // Attribution table
+      document.getElementById("tbody-fuentes")!.innerHTML = sumRes.agencias
+        .map(
+          (a: any) => `
+        <tr>
+          <td><a href="${escapeHtml(a.portal)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(a.nombre)}</strong></a></td>
+          <td>${escapeHtml(a.pais)}</td>
+          <td>${escapeHtml(a.licencia)}</td>
+          <td><span class="pill ${a.estado === "Activa" ? "pill-navy" : "pill-neutral"}">${escapeHtml(a.estado)}</span></td>
+          <td class="num">${fmtInt(a.registros)}</td>
+        </tr>`
+        )
+        .join("");
+
+      document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.tab as any;
+          sortCol = COLUMNS[activeTab][0].key;
+          sortDir = activeTab === "estaciones" ? "asc" : "desc";
+          document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-selected", String(act));
+          });
+          renderTable();
+        });
+      });
+
+      searchInput.addEventListener("input", renderTable);
+      deptSel.addEventListener("change", renderTable);
+      renderTable();
+    }
+
+    init();
+  </script>
+</BaseLayout>

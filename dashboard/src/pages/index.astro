@@ -1,0 +1,354 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Resumen"
+  eyebrow="Observatorio regional de sismicidad · 2009–2026"
+  subtitle="Panorama consolidado de la actividad sísmica en Bolivia y el cuadrante andino-amazónico, triangulado entre ocho agencias nacionales e internacionales."
+  source="8 agencias abiertas · 2009–2026"
+  active="resumen"
+>
+  <section class="kpi-strip" aria-label="Indicadores principales">
+    <div class="kpi-cell">
+      <p class="kpi-label">Eventos en región</p>
+      <p class="kpi-value" id="kpi-total">—</p>
+      <p class="kpi-note" id="kpi-period">Cuadrante andino-amazónico</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Territorio boliviano</p>
+      <p class="kpi-value accent" id="kpi-bolivia">—</p>
+      <p class="kpi-note" id="kpi-bol-max">Dentro de los 9 departamentos</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Sismos importantes</p>
+      <p class="kpi-value danger" id="kpi-m6">—</p>
+      <p class="kpi-note" id="kpi-m7">Magnitud 6,0 o superior</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Triangulación</p>
+      <p class="kpi-value" id="kpi-tri">—</p>
+      <p class="kpi-note" id="kpi-gcmt">Confirmados por dos o más agencias</p>
+    </div>
+  </section>
+
+  <section class="grid-12">
+    <article class="card span-8">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Evolución</h2>
+          <p class="card-desc">Eventos registrados por año según cobertura territorial</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Ámbito temporal">
+          <button type="button" class="active" data-scope="total" aria-pressed="true">Región</button>
+          <button type="button" data-scope="bolivia" aria-pressed="false">Bolivia</button>
+        </div>
+      </div>
+      <div id="chart-annual" class="chart-host"></div>
+    </article>
+
+    <article class="card span-4">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Bolivia</h2>
+          <p class="card-desc">Sismicidad acumulada por departamento</p>
+        </div>
+        <a class="btn" id="link-territorio" href="territorio/">Territorio</a>
+      </div>
+      <div id="map-bolivia-mini" class="map-stage" style="aspect-ratio: 1 / 1.04;"></div>
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#EBF2F6"></span>Menor</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#6B97B5"></span>Media</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#1D4E6E"></span>Mayor</span>
+      </div>
+    </article>
+
+    <article class="card span-6">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Magnitud</h2>
+          <p class="card-desc">Distribución de sismos por rango de magnitud</p>
+        </div>
+      </div>
+      <div id="chart-mag" class="chart-host"></div>
+    </article>
+
+    <article class="card span-6">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Profundidad</h2>
+          <p class="card-desc">Régimen focal superficial, intermedio y profundo</p>
+        </div>
+      </div>
+      <div id="chart-depth" class="chart-host"></div>
+    </article>
+
+    <article class="card span-7">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Destacados</h2>
+          <p class="card-desc">Sismos históricos más relevantes en Bolivia y fronteras</p>
+        </div>
+        <a class="btn btn-primary" id="link-mapa" href="mapa/">Mapa</a>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Sismos históricos destacados">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Región</th>
+              <th class="num">Magnitud</th>
+              <th class="num">Profundidad</th>
+              <th class="num">Agencias</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-destacados"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card span-5">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Agencias</h2>
+          <p class="card-desc">Instituciones que aportan a la triangulación</p>
+        </div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Agencias contribuyentes">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Institución</th>
+              <th>Estado</th>
+              <th class="num">Registros</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-agencias"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    import * as Plot from "@observablehq/plot";
+    import { geoMercator, geoPath } from "d3-geo";
+    import { scaleQuantile } from "d3-scale";
+    import { BOLIVIA_DEPARTMENTS, fmtInt, fmtDec, escapeHtml } from "../lib/geo.js";
+
+    const base = document.body.dataset.base || "/";
+    const linkTerr = document.getElementById("link-territorio") as HTMLAnchorElement | null;
+    const linkMapa = document.getElementById("link-mapa") as HTMLAnchorElement | null;
+    if (linkTerr) linkTerr.href = `${base}territorio/`;
+    if (linkMapa) linkMapa.href = `${base}mapa/`;
+
+    async function init() {
+      const [summary, territory, notables] = await Promise.all([
+        fetch(`${base}data/summary.json`).then((r) => r.json()),
+        fetch(`${base}data/territory.json`).then((r) => r.json()),
+        fetch(`${base}data/notable_events.json`).then((r) => r.json()),
+      ]);
+
+      const k = summary.kpis;
+      document.getElementById("kpi-total")!.textContent = fmtInt(k.eventos_unicos);
+      document.getElementById("kpi-period")!.textContent = `${summary.periodo_inicio} a ${summary.periodo_fin}`;
+      document.getElementById("kpi-bolivia")!.textContent = fmtInt(k.eventos_bolivia);
+      document.getElementById("kpi-bol-max")!.textContent = `Máxima observada: M ${fmtDec(k.magnitud_maxima_bolivia, 2)}`;
+      document.getElementById("kpi-m6")!.textContent = fmtInt(k.sismos_importantes);
+      document.getElementById("kpi-m7")!.textContent = `${fmtInt(k.sismos_m7)} de magnitud ≥ 7,0 (máx. M ${fmtDec(k.magnitud_maxima, 1)})`;
+      document.getElementById("kpi-tri")!.textContent = `${fmtDec(k.porcentaje_triangulados, 1)}%`;
+      document.getElementById("kpi-gcmt")!.textContent = `${fmtInt(k.eventos_triangulados)} eventos · ${fmtInt(k.con_mecanismo_focal)} con mecanismo focal`;
+
+      // 1. Annual evolution chart
+      const annualHost = document.getElementById("chart-annual")!;
+      function drawAnnual(scope: "total" | "bolivia") {
+        annualHost.innerHTML = "";
+        const chart = Plot.plot({
+          width: Math.max(320, annualHost.clientWidth || 680),
+          height: 255,
+          marginLeft: 48,
+          marginRight: 16,
+          marginBottom: 32,
+          marginTop: 12,
+          style: { background: "transparent", fontSize: "12px", fontFamily: "Inter, sans-serif", color: "#5A626A" },
+          x: { label: null, tickFormat: (d: number) => String(d) },
+          y: { label: null, grid: true, tickFormat: (d: number) => fmtInt(d) },
+          marks: [
+            Plot.barY(summary.anual, {
+              x: "anio",
+              y: scope,
+              fill: scope === "total" ? "#1D4E6E" : "#B84A39",
+              rx: 2,
+              tip: true,
+              title: (d: any) => `${d.anio}: ${fmtInt(d[scope])} sismos (máx. M ${fmtDec(d.max_mag, 2)})`,
+            }),
+            Plot.ruleY([0], { stroke: "#CBC8BF" }),
+          ],
+        });
+        annualHost.appendChild(chart);
+      }
+      drawAnnual("total");
+
+      document.querySelectorAll<HTMLButtonElement>("[data-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const scope = btn.dataset.scope as "total" | "bolivia";
+          document.querySelectorAll<HTMLButtonElement>("[data-scope]").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          drawAnnual(scope);
+        });
+      });
+
+      // 2. Mini Bolivia choropleth
+      const mapHost = document.getElementById("map-bolivia-mini")!;
+      const byDept = new Map(territory.departamentos.map((d: any) => [d.departamento, d]));
+      const vals = territory.departamentos.map((d: any) => d.total);
+      const colorScale = scaleQuantile<string>()
+        .domain(vals)
+        .range(["#EBF2F6", "#B7D0E1", "#6B97B5", "#356C91", "#1D4E6E"]);
+
+      const w = 340;
+      const h = 355;
+      const proj = geoMercator().fitExtent(
+        [
+          [14, 14],
+          [w - 14, h - 14],
+        ],
+        BOLIVIA_DEPARTMENTS as any
+      );
+      const pathGen = geoPath(proj);
+      const svgParts = [
+        `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Mapa de sismicidad por departamento de Bolivia" style="width:100%;height:100%;display:block;">`,
+      ];
+      for (const feat of BOLIVIA_DEPARTMENTS.features as any[]) {
+        const name = feat.properties.name;
+        const info: any = byDept.get(name);
+        const total = info ? info.total : 0;
+        const fill = total > 0 ? colorScale(total) : "#F4F3EE";
+        const dPath = pathGen(feat) || "";
+        const [tx, ty] = proj([feat.properties.cx, feat.properties.cy]) || [0, 0];
+        const textColor = total >= 400 ? "#FFFFFF" : "#1C2126";
+        svgParts.push(
+          `<a href="${base}territorio/?depto=${encodeURIComponent(feat.properties.code)}">`,
+          `<path d="${dPath}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.2"><title>${escapeHtml(name)}: ${fmtInt(total)} sismos</title></path>`,
+          `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${textColor}" pointer-events="none">${escapeHtml(feat.properties.code)}</text>`,
+          `</a>`
+        );
+      }
+      svgParts.push("</svg>");
+      mapHost.innerHTML = svgParts.join("");
+
+      // 3. Magnitude distribution chart
+      const magHost = document.getElementById("chart-mag")!;
+      magHost.appendChild(
+        Plot.plot({
+          width: Math.max(300, magHost.clientWidth || 520),
+          height: 220,
+          marginLeft: 52,
+          marginRight: 16,
+          marginBottom: 32,
+          style: { background: "transparent", fontSize: "12px", fontFamily: "Inter, sans-serif", color: "#5A626A" },
+          x: { label: null, domain: summary.magnitudes.map((d: any) => d.rango) },
+          y: { label: null, grid: true, tickFormat: (d: number) => fmtInt(d) },
+          marks: [
+            Plot.barY(summary.magnitudes, {
+              x: "rango",
+              y: "cuadrante",
+              fill: (d: any) => (d.rango.startsWith("6") || d.rango.startsWith("7") ? "#B84A39" : "#1D4E6E"),
+              rx: 2,
+              tip: true,
+              title: (d: any) => `Rango ${d.rango}: ${fmtInt(d.cuadrante)} en región (${fmtInt(d.bolivia)} en Bolivia)`,
+            }),
+            Plot.ruleY([0], { stroke: "#CBC8BF" }),
+          ],
+        })
+      );
+
+      // 4. Depth regime chart
+      const depthHost = document.getElementById("chart-depth")!;
+      const depthColors: Record<string, string> = {
+        superficial: "#B84A39",
+        intermedio: "#C27D2C",
+        profundo: "#1D4E6E",
+      };
+      depthHost.appendChild(
+        Plot.plot({
+          width: Math.max(300, depthHost.clientWidth || 520),
+          height: 220,
+          marginLeft: 168,
+          marginRight: 58,
+          marginBottom: 28,
+          style: { background: "transparent", fontSize: "12px", fontFamily: "Inter, sans-serif", color: "#5A626A" },
+          x: { label: null, grid: true, tickFormat: (d: number) => fmtInt(d) },
+          y: { label: null },
+          marks: [
+            Plot.barX(summary.profundidades, {
+              y: "regimen",
+              x: "cuadrante",
+              fill: (d: any) => depthColors[d.clave] || "#5A626A",
+              rx: 2,
+              tip: true,
+              title: (d: any) => `${d.regimen}: ${fmtInt(d.cuadrante)} en región (${fmtInt(d.bolivia)} en Bolivia)`,
+            }),
+            Plot.text(summary.profundidades, {
+              y: "regimen",
+              x: "cuadrante",
+              text: (d: any) => fmtInt(d.cuadrante),
+              dx: 6,
+              textAnchor: "start",
+              fill: "#1C2126",
+              fontSize: 11,
+            }),
+          ],
+        })
+      );
+
+      // 5. Top highlighted earthquakes table
+      const dest = notables
+        .filter((e: any) => e.destacado)
+        .sort((a: any, b: any) => (b.magnitud || 0) - (a.magnitud || 0))
+        .slice(0, 10);
+      const tbodyDest = document.getElementById("tbody-destacados")!;
+      tbodyDest.innerHTML = dest
+        .map(
+          (e: any) => `
+        <tr class="clickable" data-href="${base}mapa/?evento=${encodeURIComponent(e.id)}">
+          <td style="white-space:nowrap">${escapeHtml(e.fecha)}</td>
+          <td>
+            <strong>${escapeHtml(e.region)}</strong>
+            ${e.en_bolivia ? '<span class="pill pill-navy" style="margin-left:6px">Bolivia</span>' : ""}
+          </td>
+          <td class="num"><span class="pill pill-red">M ${fmtDec(e.magnitud, 1)}</span></td>
+          <td class="num">${e.profundidad != null ? `${fmtDec(e.profundidad, 0)} km` : "—"}</td>
+          <td class="num">${fmtInt(e.n_fuentes)}</td>
+        </tr>`
+        )
+        .join("");
+
+      tbodyDest.querySelectorAll<HTMLTableRowElement>("tr[data-href]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          window.location.href = tr.dataset.href!;
+        });
+      });
+
+      // 6. Agencies table
+      const tbodyAg = document.getElementById("tbody-agencias")!;
+      tbodyAg.innerHTML = summary.agencias
+        .map(
+          (a: any) => `
+        <tr>
+          <td>
+            <a href="${escapeHtml(a.portal)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(a.nombre_corto)}</strong></a><br />
+            <span style="font-size:0.76rem;color:var(--ink-muted)">${escapeHtml(a.licencia)}</span>
+          </td>
+          <td><span class="pill ${a.estado === "Activa" ? "pill-navy" : "pill-neutral"}">${escapeHtml(a.estado)}</span></td>
+          <td class="num">${fmtInt(a.registros)}</td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    init();
+  </script>
+</BaseLayout>
