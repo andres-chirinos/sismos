@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **U.S. Geological 
 
 ## Datasets
 
-* [Sismología Cuadrante Bolivia — USGS ComCat (EE.UU.)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`11,203` eventos, `2009-01-01` a `2026-12-24`) en CSV y Parquet.
+* [Sismología Cuadrante Bolivia — USGS ComCat (EE.UU.)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`11,204` eventos, `2009-01-01` a `2026-12-25`) en CSV y Parquet.
 
 ## Variables
 

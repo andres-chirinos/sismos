@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **European-Mediter
 
 ## Datasets
 
-* [Sismología Cuadrante Bolivia — EMSC / CSEM SeismicPortal (Europa)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`41,220` eventos, `2009-01-01` a `2026-12-24`) en CSV y Parquet.
+* [Sismología Cuadrante Bolivia — EMSC / CSEM SeismicPortal (Europa)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`41,225` eventos, `2009-01-01` a `2026-12-25`) en CSV y Parquet.
 
 ## Variables
 

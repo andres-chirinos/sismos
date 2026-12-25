@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-24T23:32:02Z"
+  at: "2026-12-25T11:44:15Z"
 x-odkn:
   labels:
     pref_label:
@@ -30,7 +30,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-01T23:10:00Z"
-      end: "2026-12-24T07:55:11Z"
+      end: "2026-12-25T03:29:14Z"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 10d3d9fc3043f9b688065a9d9b7f2d6d88064589de295d74190e9f3d46c422df
+      sha256: 05b6b98ad151f3a36295c0220f618c7d8b34921c2cbdc6029ad5c8cafa6405ae
       media_type: text/csv
       format: csv
-      byte_size: 1647675
+      byte_size: 1647954
     - path: /data/fdsn_events.parquet
-      sha256: b2353e85cf257dd4c81669bb3aa50f332b5df1f554b5fffd847436f4d4e70de1
+      sha256: 821ba296cd877d3aba3097691c9ca2b8ecba2ab98a5d485106e3a3cc068bc5c6
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 311082
+      byte_size: 311002
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://geofon.gfz.de/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — GFZ GEOFON + Red IPOC (Europa)
 
-Catálogo sísmico abierto obtenido de **GFZ German Research Centre for Geosciences — GEOFON Program** (`Europa (Alemania) / Andes Centrales (Red IPOC CX)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `5,783` eventos con cobertura UTC desde `2009-01-01T23:10:00Z` hasta `2026-12-24T07:55:11Z`.
+Catálogo sísmico abierto obtenido de **GFZ German Research Centre for Geosciences — GEOFON Program** (`Europa (Alemania) / Andes Centrales (Red IPOC CX)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `5,784` eventos con cobertura UTC desde `2009-01-01T23:10:00Z` hasta `2026-12-25T03:29:14Z`.
 
 ## Contratos Físicos y Alcance
 

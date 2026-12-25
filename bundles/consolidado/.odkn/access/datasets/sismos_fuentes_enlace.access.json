@@ -25,7 +25,7 @@
         "sql-filter",
         "streaming-csv"
       ],
-      "max_bytes_hint": 31399280
+      "max_bytes_hint": 31401468
     }
   ]
 }

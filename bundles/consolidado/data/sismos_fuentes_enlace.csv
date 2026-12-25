@@ -1,4 +1,12 @@
 evento_consolidado_id,agencia_codigo,evento_id_agencia,fecha_hora_utc,latitud,longitud,profundidad_km,magnitud,tipo_magnitud,autor_solucion,contribuyente_original,delta_segundos_consenso,distancia_consenso_km,es_hipocentro_preferido,es_magnitud_preferida,licencia_origen
+bol-20261225-054254-1872s-7013w,emsc,20261225_0000076,2026-12-25 05:42:54,-18.72,-70.13,51.5,3.0,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
+bol-20261225-032913-2167s-6668w,gfz,gfz2026zlmu,2026-12-25 03:29:14,-21.528,-66.843,238.3,4.18,mb,,GFZ,1.0,14.67,False,True,CC-BY-4.0
+bol-20261225-032913-2167s-6668w,emsc,20261225_0000061,2026-12-25 03:29:13,-21.4813,-66.664,222.0,4.5,mb,EMSC,EMSC,0.0,12.72,False,False,CC-BY-4.0
+bol-20261225-032913-2167s-6668w,isc,647307458,2026-12-25 03:29:13,-21.666,-66.677,236.0,4.5,M,NEIC,NEIC,0.0,9.81,True,False,CC-BY-4.0
+bol-20261225-032913-2167s-6668w,usgs,us7000u8ep,2026-12-25 03:29:13,-21.6658,-66.6767,236.364,4.5,mb,us,us,0.0,9.8,False,False,CC0-1.0
+bol-20261225-025330-2153s-6963w,emsc,20261225_0000040,2026-12-25 02:53:30,-21.53,-69.63,20.8,3.7,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
+bol-20261225-015925-1992s-6981w,emsc,20261225_0000024,2026-12-25 01:59:25,-19.92,-69.81,71.4,3.5,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
+bol-20261225-014211-1853s-6925w,emsc,20261225_0000017,2026-12-25 01:42:11,-18.53,-69.25,118.5,3.0,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
 bol-20261224-194553-2297s-6991w,emsc,20261224_0000272,2026-12-24 19:45:53,-22.97,-69.91,52.9,3.6,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
 bol-20261224-193934-1060s-7473w,emsc,20261224_0000271,2026-12-24 19:39:34,-10.6,-74.73,11.0,3.5,m,LIM,LIM,0.0,0.0,True,True,CC-BY-4.0
 bol-20261224-193912-2020s-6897w,emsc,20261224_0000269,2026-12-24 19:39:12,-20.2,-68.97,110.8,3.0,ml,CSN,CSN,0.0,0.0,True,True,CC-BY-4.0
