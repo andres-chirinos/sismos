@@ -1,0 +1,370 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Territorio"
+  eyebrow="Distribución departamental y corte tectónico · Bolivia"
+  subtitle="Sismicidad por departamento, perfil oeste–este de la subducción de la placa de Nazca y red permanente de estaciones sísmicas."
+  source="9 departamentos · 17 estaciones nacionales"
+  active="territorio"
+>
+  <section class="grid-12">
+    <article class="card span-6">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Departamentos</h2>
+          <p class="card-desc">Seleccione un departamento para consultar su perfil sísmico</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Métrica departamental">
+          <button type="button" class="active" data-metric="total" aria-pressed="true">Total</button>
+          <button type="button" data-metric="m5_plus" aria-pressed="false">Fuertes</button>
+          <button type="button" data-metric="prob_10a_m5" aria-pressed="false">Probabilidad</button>
+        </div>
+      </div>
+
+      <div id="terr-map-stage" class="map-stage" style="aspect-ratio: 1 / 1.02;">
+        <svg id="terr-svg" viewBox="0 0 500 510" role="img" aria-label="Mapa departamental de Bolivia" style="width:100%;height:100%;display:block;"></svg>
+      </div>
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#EBF2F6"></span>Menor</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#6B97B5"></span>Media</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#1D4E6E"></span>Mayor</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#B84A39;border:1.5px solid #FFFFFF"></span>Estación sísmica</span>
+      </div>
+    </article>
+
+    <article class="card span-6">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Detalle</h2>
+          <p class="card-desc" id="dept-detail-sub">Indicadores y sismos máximos del departamento seleccionado</p>
+        </div>
+        <span id="dept-code-pill" class="pill pill-navy">—</span>
+      </div>
+      <div id="dept-detail-body"></div>
+    </article>
+
+    <article class="card span-12">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Subducción</h2>
+          <p class="card-desc">Corte longitudinal oeste–este (latitud de Bolivia, M ≥ 4,0): descenso de la placa de Nazca desde la costa del Pacífico hacia el Oriente boliviano</p>
+        </div>
+      </div>
+      <div id="chart-slab" class="chart-host" style="min-height:290px;"></div>
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#B84A39"></span>Dentro de Bolivia</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1D4E6E;opacity:0.45"></span>Fronteras (Perú, Chile, Argentina)</span>
+      </div>
+    </article>
+
+    <article class="card span-7">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Comparativa</h2>
+          <p class="card-desc">Resumen de actividad sísmica 2009–2026 por departamento</p>
+        </div>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla comparativa por departamento">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Departamento</th>
+              <th class="num">Total</th>
+              <th class="num">M ≥ 4</th>
+              <th class="num">M ≥ 5</th>
+              <th class="num">Máxima</th>
+              <th class="num">Prof. med.</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-dept-comp"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card span-5">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Estaciones</h2>
+          <p class="card-desc">Red sismológica permanente en territorio boliviano</p>
+        </div>
+        <span id="stations-pill" class="pill pill-neutral">—</span>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Estaciones sísmicas en Bolivia" style="max-height:360px;overflow-y:auto;">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Estación</th>
+              <th>Departamento</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-stations"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    import * as Plot from "@observablehq/plot";
+    import { geoMercator, geoPath } from "d3-geo";
+    import { scaleQuantile } from "d3-scale";
+    import { BOLIVIA_DEPARTMENTS, fmtInt, fmtDec, escapeHtml } from "../lib/geo.js";
+
+    const base = document.body.dataset.base || "/";
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const svg = document.getElementById("terr-svg") as unknown as SVGSVGElement;
+
+    let metric: "total" | "m5_plus" | "prob_10a_m5" = "total";
+    let selectedCode = "PT";
+    let territory: any = null;
+
+    function renderDetail() {
+      const d = territory.departamentos.find((x: any) => x.codigo === selectedCode) || territory.departamentos[0];
+      if (!d) return;
+      document.getElementById("dept-code-pill")!.textContent = d.departamento;
+      document.getElementById("dept-detail-sub")!.textContent = `Actividad observada 2009–2026 en ${d.departamento}`;
+      const body = document.getElementById("dept-detail-body")!;
+      const topRows = (d.destacados || [])
+        .map(
+          (e: any) => `
+        <tr>
+          <td style="white-space:nowrap">${escapeHtml(e.fecha)}</td>
+          <td>${escapeHtml(e.region)}</td>
+          <td class="num"><span class="pill pill-red">M ${fmtDec(e.magnitud, 1)}</span></td>
+          <td class="num">${e.profundidad != null ? `${fmtDec(e.profundidad, 0)} km` : "—"}</td>
+        </tr>`
+        )
+        .join("");
+
+      body.innerHTML = `
+        <div class="kpi-strip" style="margin-bottom:16px;grid-template-columns:repeat(2,minmax(0,1fr));">
+          <div class="kpi-cell" style="border-bottom:1px solid var(--border);">
+            <p class="kpi-label">Sismos totales</p>
+            <p class="kpi-value accent">${fmtInt(d.total)}</p>
+            <p class="kpi-note">${fmtInt(d.recientes_3a)} entre 2024 y 2026</p>
+          </div>
+          <div class="kpi-cell" style="border-right:none;border-bottom:1px solid var(--border);">
+            <p class="kpi-label">Magnitud máxima</p>
+            <p class="kpi-value danger">${d.magnitud_maxima != null ? `M ${fmtDec(d.magnitud_maxima, 2)}` : "—"}</p>
+            <p class="kpi-note">${fmtInt(d.m5_plus)} eventos M ≥ 5,0</p>
+          </div>
+          <div class="kpi-cell">
+            <p class="kpi-label">Prob. 10 años (M ≥ 5)</p>
+            <p class="kpi-value">${fmtDec(d.prob_10a_m5, 1)}%</p>
+            <p class="kpi-note">Superficial (&lt;70 km): ${fmtDec(d.prob_10a_m5_superficial, 1)}%</p>
+          </div>
+          <div class="kpi-cell" style="border-right:none;">
+            <p class="kpi-label">Profundidad</p>
+            <p class="kpi-value">${d.profundidad_mediana != null ? `${fmtDec(d.profundidad_mediana, 0)} km` : "—"}</p>
+            <p class="kpi-note">Sup: ${fmtInt(d.superficial)} · Int: ${fmtInt(d.intermedio)} · Prof: ${fmtInt(d.profundo)}</p>
+          </div>
+        </div>
+        <h3 class="card-subhead">Mayores</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Sismos mayores del departamento">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Zona</th>
+                <th class="num">Magnitud</th>
+                <th class="num">Profundidad</th>
+              </tr>
+            </thead>
+            <tbody>${topRows || '<tr><td colspan="4">Sin registros en el período.</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderMap() {
+      const byName = new Map(territory.departamentos.map((d: any) => [d.departamento, d]));
+      const vals = territory.departamentos.map((d: any) => d[metric] || 0);
+      const colorScale = scaleQuantile<string>()
+        .domain(vals)
+        .range(["#EBF2F6", "#B7D0E1", "#6B97B5", "#356C91", "#1D4E6E"]);
+
+      const proj = geoMercator().fitExtent(
+        [
+          [20, 18],
+          [480, 492],
+        ],
+        BOLIVIA_DEPARTMENTS as any
+      );
+      const pathGen = geoPath(proj);
+      svg.innerHTML = "";
+
+      const labelGroup = document.createElementNS(SVG_NS, "g");
+      labelGroup.setAttribute("pointer-events", "none");
+
+      for (const feat of BOLIVIA_DEPARTMENTS.features as any[]) {
+        const info: any = byName.get(feat.properties.name);
+        const val = info ? info[metric] || 0 : 0;
+        const isSel = feat.properties.code === selectedCode;
+        const fill = val > 0 ? colorScale(val) : "#F4F3EE";
+
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", fill);
+        p.setAttribute("stroke", isSel ? "#1C2126" : "#FFFFFF");
+        p.setAttribute("stroke-width", isSel ? "2.4" : "1.2");
+        p.style.cursor = "pointer";
+        p.setAttribute("tabindex", "0");
+        p.setAttribute("role", "button");
+        p.setAttribute("aria-label", `${feat.properties.name}: ${val}`);
+        p.addEventListener("click", () => {
+          selectedCode = feat.properties.code;
+          renderMap();
+          renderDetail();
+        });
+        p.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectedCode = feat.properties.code;
+            renderMap();
+            renderDetail();
+          }
+        });
+        svg.appendChild(p);
+
+        const [tx, ty] = proj([feat.properties.cx, feat.properties.cy]) || [0, 0];
+        const t = document.createElementNS(SVG_NS, "text");
+        t.setAttribute("x", tx.toFixed(1));
+        t.setAttribute("y", ty.toFixed(1));
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("font-size", "11");
+        t.setAttribute("font-weight", "600");
+        t.setAttribute("fill", "#1C2126");
+        t.setAttribute("paint-order", "stroke");
+        t.setAttribute("stroke", "#FFFFFF");
+        t.setAttribute("stroke-width", "3");
+        t.textContent = feat.properties.name;
+        labelGroup.appendChild(t);
+      }
+
+      // Overlay 17 seismic stations
+      for (const st of territory.estaciones || []) {
+        if (st.lat == null || st.lon == null) continue;
+        const pt = proj([st.lon, st.lat]);
+        if (!pt) continue;
+        const c = document.createElementNS(SVG_NS, "circle");
+        c.setAttribute("cx", pt[0].toFixed(1));
+        c.setAttribute("cy", pt[1].toFixed(1));
+        c.setAttribute("r", "4");
+        c.setAttribute("fill", "#B84A39");
+        c.setAttribute("stroke", "#FFFFFF");
+        c.setAttribute("stroke-width", "1.3");
+        const title = document.createElementNS(SVG_NS, "title");
+        title.textContent = `Estación ${st.codigo} — ${st.nombre} (${st.departamento})`;
+        c.appendChild(title);
+        svg.appendChild(c);
+      }
+      svg.appendChild(labelGroup);
+    }
+
+    async function init() {
+      territory = await fetch(`${base}data/territory.json`).then((r) => r.json());
+
+      const params = new URLSearchParams(window.location.search);
+      const qDepto = params.get("depto");
+      if (qDepto && territory.departamentos.some((d: any) => d.codigo === qDepto)) {
+        selectedCode = qDepto;
+      }
+
+      renderMap();
+      renderDetail();
+
+      document.querySelectorAll<HTMLButtonElement>("[data-metric]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          metric = btn.dataset.metric as "total" | "m5_plus" | "prob_10a_m5";
+          document.querySelectorAll<HTMLButtonElement>("[data-metric]").forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-pressed", String(act));
+          });
+          renderMap();
+        });
+      });
+
+      // Subduction E-W cross-section chart
+      const slabHost = document.getElementById("chart-slab")!;
+      const pts = territory.perfil_subduccion.puntos.map((p: any[]) => ({
+        lon: p[0],
+        prof: p[1],
+        mag: p[2],
+        bol: p[3] === 1,
+      }));
+      slabHost.appendChild(
+        Plot.plot({
+          width: Math.max(320, slabHost.clientWidth || 1100),
+          height: 295,
+          marginLeft: 56,
+          marginRight: 20,
+          marginBottom: 38,
+          style: { background: "transparent", fontSize: "12px", fontFamily: "Inter, sans-serif", color: "#5A626A" },
+          x: { label: "Longitud oeste (°) — Costa del Pacífico → Altiplano → Tierras Bajas", domain: [-74.5, -58.5], grid: true },
+          y: { label: "Profundidad (km)", reverse: true, domain: [0, 680], grid: true },
+          marks: [
+            Plot.ruleY([70, 300], { stroke: "#CBC8BF", strokeDasharray: "4 3" }),
+            Plot.text(
+              [
+                { x: -59.2, y: 58, t: "70 km (superficial)" },
+                { x: -59.2, y: 288, t: "300 km (profundo)" },
+              ],
+              { x: "x", y: "y", text: "t", textAnchor: "end", fill: "#848C94", fontSize: 10.5 }
+            ),
+            Plot.dot(pts, {
+              x: "lon",
+              y: "prof",
+              r: (d: any) => Math.max(1.8, (d.mag - 3.6) * 2.1),
+              fill: (d: any) => (d.bol ? "#B84A39" : "#1D4E6E"),
+              fillOpacity: (d: any) => (d.bol ? 0.65 : 0.25),
+              tip: true,
+              title: (d: any) => `Lon ${fmtDec(d.lon, 2)}° · Prof. ${fmtDec(d.prof, 0)} km · M ${fmtDec(d.mag, 1)}`,
+            }),
+          ],
+        })
+      );
+
+      // Comparative table
+      document.getElementById("tbody-dept-comp")!.innerHTML = territory.departamentos
+        .map(
+          (d: any) => `
+        <tr class="clickable" data-pick-code="${escapeHtml(d.codigo)}">
+          <td><strong>${escapeHtml(d.departamento)}</strong></td>
+          <td class="num">${fmtInt(d.total)}</td>
+          <td class="num">${fmtInt(d.m4_plus)}</td>
+          <td class="num">${fmtInt(d.m5_plus)}</td>
+          <td class="num">${d.magnitud_maxima != null ? `M ${fmtDec(d.magnitud_maxima, 2)}` : "—"}</td>
+          <td class="num">${d.profundidad_mediana != null ? `${fmtDec(d.profundidad_mediana, 0)} km` : "—"}</td>
+        </tr>`
+        )
+        .join("");
+
+      document.querySelectorAll<HTMLTableRowElement>("[data-pick-code]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          selectedCode = tr.dataset.pickCode!;
+          renderMap();
+          renderDetail();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      // Stations table
+      document.getElementById("stations-pill")!.textContent = `${fmtInt(territory.estaciones.length)} estaciones`;
+      document.getElementById("tbody-stations")!.innerHTML = territory.estaciones
+        .map(
+          (s: any) => `
+        <tr>
+          <td><span class="pill pill-navy">${escapeHtml(s.codigo)}</span></td>
+          <td><strong>${escapeHtml(s.nombre)}</strong></td>
+          <td>${escapeHtml(s.departamento || "—")}</td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    init();
+  </script>
+</BaseLayout>

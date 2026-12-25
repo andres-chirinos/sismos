@@ -150,7 +150,33 @@ python3 pipelines/extract_open_sources.py --sources live --mode incremental
 python3 pipelines/consolidate.py
 ```
 
-### 3. Validar Todos los Bundles con los 5 Gates ODKN v0.4 / OKF v0.3
+### 3. Explorador Web Editorial (`dashboard/`)
+
+El repositorio incluye un sitio web estático en **Astro 5 + Observable Plot + D3** (100 % *offline-first*, sin servidores de mapas externos) que lee los paquetes de `bundles/` en modo **solo lectura** hacia `dashboard/public/data/` (ignorado por Git) y ofrece cinco vistas públicas:
+
+- **`Resumen`** (`/`): indicadores principales, evolución anual, coroplético departamental de Bolivia, distribución de magnitud/profundidad y eventos destacados.
+- **`Mapa`** (`/mapa/`): cartografía histórica interactiva (`2009–2026`) con filtros por encuadre (`Región` / `Bolivia`), magnitud mínima, rango de años y profundidad, resaltando los **sismos importantes** con inspección multiagencia al hacer clic.
+- **`Probabilidad`** (`/probabilidad/`): mapa espacial suavizado de recurrencia empírica de Poisson + Gutenberg-Richter (`M ≥ 4 / 5 / 6`, horizontes `1 / 5 / 10 / 30 años`, profundidad superficial vs. profunda) y tabla departamental de recurrencia.
+- **`Territorio`** (`/territorio/`): perfiles por departamento, corte longitudinal oeste–este de la subducción de la placa de Nazca y red de 17 estaciones sísmicas.
+- **`Datos`** (`/datos/`): explorador tabular filtrable/ordenable y descargas directas en CSV con atribución institucional.
+
+```bash
+# 1. Sincronizar datos en modo solo lectura (bundles/ -> dashboard/public/data/)
+uv run --with pandas --with pyarrow --with numpy --with shapely python3 dashboard/scripts/sync_data.py
+
+# 2. Instalar dependencias, compilar y verificar en Chromium
+cd dashboard
+npm ci
+npm run build
+npm run verify
+
+# 3. Vista previa local
+npm run preview
+```
+
+El workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) compila y publica automáticamente el explorador en GitHub Pages junto con `bundles/` para resolver el `base_uri` canónico del catálogo.
+
+### 4. Validar Todos los Bundles con los 5 Gates ODKN v0.4 / OKF v0.3
 
 ```bash
 for b in bundles/osc bundles/usgs bundles/emsc bundles/gfz bundles/usp_br bundles/isc bundles/gcmt bundles/csn_cl bundles/consolidado; do

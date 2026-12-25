@@ -1,0 +1,442 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Probabilidad"
+  eyebrow="Estimación estadística de recurrencia · 2009–2026"
+  subtitle="Probabilidad empírica de ocurrencia de al menos un sismo según umbral de magnitud, horizonte temporal y profundidad focal."
+  source="Modelo estacionario de Poisson + Gutenberg-Richter"
+  active="probabilidad"
+>
+  <section class="controls-bar" aria-label="Parámetros del mapa de probabilidad">
+    <div class="control-group">
+      <span class="control-label">Magnitud</span>
+      <div class="segmented" role="group" aria-label="Umbral de magnitud">
+        <button type="button" data-mag="m4" aria-pressed="false">M≥4</button>
+        <button type="button" class="active" data-mag="m5" aria-pressed="true">M≥5</button>
+        <button type="button" data-mag="m6" aria-pressed="false">M≥6</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Horizonte</span>
+      <div class="segmented" role="group" aria-label="Horizonte en años">
+        <button type="button" data-horizon="1" aria-pressed="false">1a</button>
+        <button type="button" data-horizon="5" aria-pressed="false">5a</button>
+        <button type="button" class="active" data-horizon="10" aria-pressed="true">10a</button>
+        <button type="button" data-horizon="30" aria-pressed="false">30a</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="prob-regime">Profundidad</label>
+      <select id="prob-regime" class="control-select">
+        <option value="todas">Todas</option>
+        <option value="superficial">Superficial (&lt; 70 km)</option>
+        <option value="intermedia">Intermedia (70–300 km)</option>
+        <option value="profunda">Profunda (≥ 300 km)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Encuadre</span>
+      <div class="segmented" role="group" aria-label="Encuadre de probabilidad">
+        <button type="button" class="active" data-prob-scope="region" aria-pressed="true">Región</button>
+        <button type="button" data-prob-scope="bolivia" aria-pressed="false">Bolivia</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-strip" aria-label="Resumen probabilístico del escenario">
+    <div class="kpi-cell">
+      <p class="kpi-label">Escenario activo</p>
+      <p class="kpi-value accent" id="prob-kpi-scenario">M ≥ 5 · 10 años</p>
+      <p class="kpi-note" id="prob-kpi-regime">Todas las profundidades</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Máxima local (celda)</p>
+      <p class="kpi-value danger" id="prob-kpi-max">—</p>
+      <p class="kpi-note">Celda suavizada de 0,5° × 0,5°</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Retorno más corto</p>
+      <p class="kpi-value" id="prob-kpi-tr">—</p>
+      <p class="kpi-note">Período medio estimado en foco máximo</p>
+    </div>
+    <div class="kpi-cell">
+      <p class="kpi-label">Pendiente regional</p>
+      <p class="kpi-value" id="prob-kpi-b">—</p>
+      <p class="kpi-note">Parámetro b de Gutenberg-Richter</p>
+    </div>
+  </section>
+
+  <section class="grid-12">
+    <article class="card span-7">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Recurrencia</h2>
+          <p class="card-desc">Probabilidad suavizada de al menos un evento en cada celda de 0,5° × 0,5° (pase el cursor para consultar)</p>
+        </div>
+      </div>
+
+      <div id="prob-map-stage" class="map-stage" style="aspect-ratio: 1 / 0.96;">
+        <svg id="prob-svg" viewBox="0 0 720 690" role="img" aria-label="Mapa de probabilidad de recurrencia sísmica en Bolivia y países vecinos" style="width:100%;height:100%;display:block;"></svg>
+        <div
+          id="prob-tooltip"
+          style="display:none;position:absolute;pointer-events:none;background:#FFFFFF;border:1px solid #CBC8BF;border-radius:4px;padding:7px 10px;font-size:0.78rem;color:#1C2126;max-width:240px;z-index:10;"
+        ></div>
+      </div>
+
+      <div class="map-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background:#F4F2EC;border:1px solid #E4E2DC"></span>&lt; 2%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#E6DFD2"></span>2–10%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#E6C99E"></span>10–25%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#D99B58"></span>25–50%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#C96A43"></span>50–75%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#B84A39"></span>75–90%</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#7F251B"></span>&gt; 90%</span>
+      </div>
+    </article>
+
+    <article class="card span-5">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Departamentos</h2>
+          <p class="card-desc">Probabilidad empírica a 10 años y período de retorno dentro de cada departamento de Bolivia</p>
+        </div>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Probabilidad por departamento">
+        <table class="editorial-table">
+          <thead>
+            <tr>
+              <th>Departamento</th>
+              <th class="num">M≥5 (10a)</th>
+              <th class="num">Sup. (10a)</th>
+              <th class="num">M≥6 (30a)</th>
+              <th class="num">Retorno M≥5</th>
+            </tr>
+          </thead>
+          <tbody id="prob-dept-tbody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+        <h3 class="card-subhead">Frecuencia</h3>
+        <p class="card-desc" style="margin-bottom:8px;">Relación Gutenberg-Richter (tasa anual acumulada en escala logarítmica)</p>
+        <div id="chart-gr" class="chart-host" style="min-height:210px;"></div>
+      </div>
+    </article>
+
+    <article class="card span-12">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Metodología</h2>
+          <p class="card-desc">Cómo se calcula la recurrencia y alcance de esta estimación</p>
+        </div>
+      </div>
+      <div class="note-box">
+        <strong>Estimación estadística, no predicción de fecha ni hora:</strong> Los mapas de probabilidad
+        se calculan a partir de la sismicidad histórica consolidada entre 2009 y 2026 (18 años de observación)
+        mediante suavizado gaussiano espacial (radio de 64 km) y un modelo estacionario de Poisson
+        (<code>P = 1 − exp(−λ · Δt)</code>), combinado con la ley de Gutenberg-Richter para magnitudes altas
+        (<code>M ≥ 6,0</code>). La opción <strong>Superficial (&lt; 70 km)</strong> aísla la actividad cortical,
+        que concentra el mayor potencial de daño local frente a los sismos profundos de la placa de Nazca.
+      </div>
+    </article>
+  </section>
+
+  <script>
+    import * as Plot from "@observablehq/plot";
+    import { geoMercator, geoPath } from "d3-geo";
+    import { BOLIVIA_DEPARTMENTS, QUADRANT_COUNTRIES, probColor, fmtDec, escapeHtml } from "../lib/geo.js";
+
+    const base = document.body.dataset.base || "/";
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const W = 720;
+    const H = 690;
+
+    const svg = document.getElementById("prob-svg") as unknown as SVGSVGElement;
+    const tooltip = document.getElementById("prob-tooltip")!;
+    const regimeSel = document.getElementById("prob-regime") as HTMLSelectElement;
+
+    let magKey: "m4" | "m5" | "m6" = "m5";
+    let horizon = 10;
+    let scope: "region" | "bolivia" = "region";
+    let probData: any = null;
+    let summaryData: any = null;
+
+    const MAG_INDEX = { m4: 2, m5: 3, m6: 4 };
+    const MAG_LABEL = { m4: "M ≥ 4,0", m5: "M ≥ 5,0", m6: "M ≥ 6,0" };
+    const REGIME_LABEL: Record<string, string> = {
+      todas: "Todas las profundidades",
+      superficial: "Sismos superficiales (< 70 km)",
+      intermedia: "Sismos intermedios (70–300 km)",
+      profunda: "Sismos profundos (≥ 300 km)",
+    };
+
+    function buildProjection() {
+      if (scope === "bolivia") {
+        return geoMercator().fitExtent(
+          [
+            [24, 20],
+            [W - 24, H - 20],
+          ],
+          BOLIVIA_DEPARTMENTS as any
+        );
+      }
+      return geoMercator().fitExtent(
+        [
+          [14, 14],
+          [W - 14, H - 14],
+        ],
+        {
+          type: "Feature",
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [-75.2, -4.8],
+                [-51.8, -4.8],
+                [-51.8, -28.2],
+                [-75.2, -28.2],
+                [-75.2, -4.8],
+              ],
+            ],
+          },
+          properties: {},
+        } as any
+      );
+    }
+
+    function renderMap() {
+      if (!probData) return;
+      const regime = regimeSel.value;
+      const cells = probData.grillas[regime] || [];
+      const colIdx = MAG_INDEX[magKey];
+      const lats = probData.lat_centros;
+      const lons = probData.lon_centros;
+      const half = probData.paso_grados / 2;
+
+      const proj = buildProjection();
+      const pathGen = geoPath(proj);
+
+      svg.innerHTML = "";
+      // Base countries fill
+      const baseG = document.createElementNS(SVG_NS, "g");
+      for (const feat of QUADRANT_COUNTRIES.features as any[]) {
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", "#F4F2EC");
+        p.setAttribute("stroke", "none");
+        baseG.appendChild(p);
+      }
+      svg.appendChild(baseG);
+
+      // Probability grid cells
+      const gridG = document.createElementNS(SVG_NS, "g");
+      let maxProb = 0;
+      let maxLam = 0;
+      for (const c of cells) {
+        const lat = lats[c[0]];
+        const lon = lons[c[1]];
+        const lam = c[colIdx];
+        if (!lam || lam <= 0) continue;
+
+        // If Bolivia scope, keep cells near Bolivia bounding box
+        if (scope === "bolivia" && (lat < -23.5 || lat > -9.0 || lon < -70.5 || lon > -56.8)) {
+          continue;
+        }
+
+        const prob = Math.min(99.9, (1 - Math.exp(-lam * horizon)) * 100);
+        if (prob > maxProb) {
+          maxProb = prob;
+          maxLam = lam;
+        }
+        if (prob < 1.2) continue;
+
+        const tl = proj([lon - half, lat + half]);
+        const br = proj([lon + half, lat - half]);
+        if (!tl || !br) continue;
+        const x = Math.min(tl[0], br[0]);
+        const y = Math.min(tl[1], br[1]);
+        const rw = Math.abs(br[0] - tl[0]) + 0.6;
+        const rh = Math.abs(br[1] - tl[1]) + 0.6;
+        if (x + rw < 0 || x > W || y + rh < 0 || y > H) continue;
+
+        const rect = document.createElementNS(SVG_NS, "rect");
+        rect.setAttribute("x", x.toFixed(1));
+        rect.setAttribute("y", y.toFixed(1));
+        rect.setAttribute("width", rw.toFixed(1));
+        rect.setAttribute("height", rh.toFixed(1));
+        rect.setAttribute("fill", probColor(prob));
+        rect.setAttribute("fill-opacity", "0.86");
+        rect.style.cursor = "crosshair";
+
+        rect.addEventListener("mouseenter", () => {
+          const tr = lam > 0 ? 1 / lam : null;
+          tooltip.style.display = "block";
+          tooltip.innerHTML = `
+            <strong>Probabilidad: ${fmtDec(prob, 1)}%</strong><br />
+            Escenario: ${MAG_LABEL[magKey]} en ${horizon} ${horizon === 1 ? "año" : "años"}<br />
+            Tasa estimada: ${fmtDec(lam, 3)} / año${tr ? `<br />Retorno medio: ~${fmtDec(tr, 1)} años` : ""}<br />
+            <span style="color:#5A626A">Celda ${fmtDec(lat, 2)}°, ${fmtDec(lon, 2)}°</span>
+          `;
+          const stage = document.getElementById("prob-map-stage")!;
+          const rx = ((x + rw / 2) / W) * stage.clientWidth;
+          const ry = ((y + rh / 2) / H) * stage.clientHeight;
+          tooltip.style.left = `${Math.min(stage.clientWidth - 245, Math.max(8, rx + 10))}px`;
+          tooltip.style.top = `${Math.max(8, ry - 20)}px`;
+        });
+        rect.addEventListener("mouseleave", () => {
+          tooltip.style.display = "none";
+        });
+        gridG.appendChild(rect);
+      }
+      svg.appendChild(gridG);
+
+      // Crisp border overlay (neighboring countries + Bolivia 9 departments)
+      const borderG = document.createElementNS(SVG_NS, "g");
+      borderG.setAttribute("pointer-events", "none");
+      for (const feat of QUADRANT_COUNTRIES.features as any[]) {
+        const isBol = feat.properties.iso3 === "BOL";
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", isBol ? "#1C2126" : "#848C94");
+        p.setAttribute("stroke-width", isBol ? "1.6" : "0.9");
+        borderG.appendChild(p);
+      }
+      for (const feat of BOLIVIA_DEPARTMENTS.features as any[]) {
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", pathGen(feat) || "");
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", "#1C2126");
+        p.setAttribute("stroke-opacity", "0.55");
+        p.setAttribute("stroke-width", "0.85");
+        borderG.appendChild(p);
+
+        const pt = proj([feat.properties.cx, feat.properties.cy]);
+        if (pt) {
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("x", pt[0].toFixed(1));
+          t.setAttribute("y", pt[1].toFixed(1));
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("font-size", scope === "bolivia" ? "10.5" : "8.5");
+          t.setAttribute("font-weight", "700");
+          t.setAttribute("fill", "#1C2126");
+          t.setAttribute("paint-order", "stroke");
+          t.setAttribute("stroke", "#FFFFFF");
+          t.setAttribute("stroke-width", "2.6");
+          t.textContent = scope === "bolivia" ? feat.properties.name : feat.properties.code;
+          borderG.appendChild(t);
+        }
+      }
+      svg.appendChild(borderG);
+
+      // Update KPIs
+      document.getElementById("prob-kpi-scenario")!.textContent = `${MAG_LABEL[magKey]} · ${horizon} ${horizon === 1 ? "año" : "años"}`;
+      document.getElementById("prob-kpi-regime")!.textContent = REGIME_LABEL[regime] || "Todas";
+      document.getElementById("prob-kpi-max")!.textContent = `${fmtDec(maxProb, 1)}%`;
+      document.getElementById("prob-kpi-tr")!.textContent = maxLam > 0 ? `${fmtDec(1 / maxLam, 1)} años` : "—";
+      document.getElementById("prob-kpi-b")!.textContent = fmtDec(probData.b_value, 2);
+    }
+
+    async function init() {
+      const [pData, sData] = await Promise.all([
+        fetch(`${base}data/probability_grid.json`).then((r) => r.json()),
+        fetch(`${base}data/summary.json`).then((r) => r.json()),
+      ]);
+      probData = pData;
+      summaryData = sData;
+
+      // Department probability table
+      const tbody = document.getElementById("prob-dept-tbody")!;
+      tbody.innerHTML = probData.departamentos
+        .map(
+          (d: any) => `
+        <tr>
+          <td><strong>${escapeHtml(d.departamento)}</strong></td>
+          <td class="num"><span class="pill ${d.prob_10a_m5 >= 75 ? "pill-red" : d.prob_10a_m5 >= 35 ? "pill-ochre" : "pill-neutral"}">${fmtDec(d.prob_10a_m5, 1)}%</span></td>
+          <td class="num">${fmtDec(d.prob_10a_m5_superficial, 1)}%</td>
+          <td class="num">${fmtDec(d.prob_30a_m6, 1)}%</td>
+          <td class="num">${d.periodo_retorno_m5 != null ? `${fmtDec(d.periodo_retorno_m5, 1)} a` : "—"}</td>
+        </tr>`
+        )
+        .join("");
+
+      // Gutenberg-Richter plot
+      const gr = summaryData.gutenberg_richter.cuadrante;
+      const fitLine = [
+        { m: gr.m_min, log10_tasa: gr.a - gr.b * gr.m_min },
+        { m: gr.m_max, log10_tasa: gr.a - gr.b * gr.m_max },
+      ];
+      const grHost = document.getElementById("chart-gr")!;
+      grHost.appendChild(
+        Plot.plot({
+          width: Math.max(280, grHost.clientWidth || 420),
+          height: 215,
+          marginLeft: 44,
+          marginRight: 16,
+          marginBottom: 34,
+          style: { background: "transparent", fontSize: "11.5px", fontFamily: "Inter, sans-serif", color: "#5A626A" },
+          x: { label: "Magnitud (M)", grid: true },
+          y: { label: "log₁₀ tasa anual", grid: true },
+          marks: [
+            Plot.line(fitLine, { x: "m", y: "log10_tasa", stroke: "#B84A39", strokeWidth: 2, strokeDasharray: "4 3" }),
+            Plot.dot(gr.curva, {
+              x: "m",
+              y: "log10_tasa",
+              fill: "#1D4E6E",
+              r: 3.5,
+              tip: true,
+              title: (d: any) => `M ≥ ${fmtDec(d.m, 1)}: ${fmtDec(d.tasa_anual, 2)} sismos/año (${d.n} observados)`,
+            }),
+          ],
+        })
+      );
+
+      document.querySelectorAll<HTMLButtonElement>("[data-mag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          magKey = btn.dataset.mag as "m4" | "m5" | "m6";
+          document.querySelectorAll<HTMLButtonElement>("[data-mag]").forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-pressed", String(act));
+          });
+          renderMap();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-horizon]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          horizon = parseInt(btn.dataset.horizon!, 10);
+          document.querySelectorAll<HTMLButtonElement>("[data-horizon]").forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-pressed", String(act));
+          });
+          renderMap();
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>("[data-prob-scope]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          scope = btn.dataset.probScope as "region" | "bolivia";
+          document.querySelectorAll<HTMLButtonElement>("[data-prob-scope]").forEach((b) => {
+            const act = b === btn;
+            b.classList.toggle("active", act);
+            b.setAttribute("aria-pressed", String(act));
+          });
+          renderMap();
+        });
+      });
+
+      regimeSel.addEventListener("change", renderMap);
+      renderMap();
+    }
+
+    init();
+  </script>
+</BaseLayout>
