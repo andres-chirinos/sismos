@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-25T11:44:15Z"
+  at: "2026-12-25T21:28:05Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,12 +39,12 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 05b6b98ad151f3a36295c0220f618c7d8b34921c2cbdc6029ad5c8cafa6405ae
+      sha256: d48e9d571b9ade4652d75e3f332caa99cd4d9a799f9166baf6158fe6c22ea11d
       media_type: text/csv
       format: csv
       byte_size: 1647954
     - path: /data/fdsn_events.parquet
-      sha256: 821ba296cd877d3aba3097691c9ca2b8ecba2ab98a5d485106e3a3cc068bc5c6
+      sha256: fe39e7766cc13f3e3d073afb72f278546cb5eb99f03963e45f2a711cd4275027
       media_type: application/vnd.apache.parquet
       format: parquet
       byte_size: 311002

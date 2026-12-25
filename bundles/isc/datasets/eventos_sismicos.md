@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-25T11:44:15Z"
+  at: "2026-12-25T21:28:05Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 3b7d98703dab3153e737a232de6326e00587d06195e78b770f7a8c10701cbc12
+      sha256: 06073e309a786ee3c849add1ade41b2c5a038b3ff5f63df54cc29600558cff57
       media_type: text/csv
       format: csv
-      byte_size: 6745337
+      byte_size: 6746436
     - path: /data/fdsn_events.parquet
-      sha256: ec5aaa09064003c20742d0969dbb9b95a399d60a3b6c6dfdbab450df38ca9c9e
+      sha256: d471c99b7690fab14552638f06bbadc1b7820121dfd7d758cfd843024bee0572
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 1065956
+      byte_size: 1061017
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.isc.ac.uk/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — ISC Bulletin Relocalizado (Global)
 
-Catálogo sísmico abierto obtenido de **International Seismological Centre (ISC)** (`Global (Reino Unido; integra fases de CSN/GUC, IGP/LIM, INPRES/SJA, USP y OSC)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `19,121` eventos con cobertura UTC desde `2009-01-01T10:27:51Z` hasta `2026-12-25T03:29:13Z`.
+Catálogo sísmico abierto obtenido de **International Seismological Centre (ISC)** (`Global (Reino Unido; integra fases de CSN/GUC, IGP/LIM, INPRES/SJA, USP y OSC)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `19,124` eventos con cobertura UTC desde `2009-01-01T10:27:51Z` hasta `2026-12-25T03:29:13Z`.
 
 ## Contratos Físicos y Alcance
 

@@ -16,7 +16,7 @@ sources:
     title: "GFZ German Research Centre for Geosciences — GEOFON Program"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-25T11:44:15Z"
+  at: "2026-12-25T21:28:05Z"
 x-odkn:
   relations:
     - predicate: skos:related
