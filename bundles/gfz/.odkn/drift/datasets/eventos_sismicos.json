@@ -1,19 +1,19 @@
 {
-  "checked_at": "2026-12-25T21:29:00Z",
+  "checked_at": "2026-12-26T20:17:06Z",
   "concept_id": "datasets/eventos_sismicos",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 1647954,
+        "byte_size": 1648242,
         "observed_temporal": {
-          "end": "2026-12-25T03:29:14Z",
+          "end": "2026-12-26T14:57:33Z",
           "start": "2009-01-01T23:10:00Z"
         },
-        "profiled_at": "2026-12-25T21:29:00Z",
-        "row_count": 5784
+        "profiled_at": "2026-12-26T20:17:06Z",
+        "row_count": 5785
       },
       "target_ref": "data/fdsn_events.csv",
-      "target_sha256": "d48e9d571b9ade4652d75e3f332caa99cd4d9a799f9166baf6158fe6c22ea11d"
+      "target_sha256": "2541c6086c5ac750513b99fefdea5e7c1cc4acb495151a75daeca5113823d4a5"
     }
   ],
   "evidence_class": "observed_attestation",

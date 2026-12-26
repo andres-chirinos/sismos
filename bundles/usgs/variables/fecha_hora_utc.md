@@ -16,7 +16,7 @@ sources:
     title: "U.S. Geological Survey (USGS) — Earthquake Hazards Program"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-25T21:28:05Z"
+  at: "2026-12-26T20:16:23Z"
 x-odkn:
   relations:
     - predicate: skos:related
