@@ -15,7 +15,7 @@ sources:
     title: "Registro Maestro de Bundles ODKN (bundles.yaml)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-27T11:23:24Z"
+  at: "2026-12-27T20:54:00Z"
 x-odkn:
   contracts:
     - path: /classifications/agencias_atribucion.schema.json
