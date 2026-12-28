@@ -1,19 +1,19 @@
 {
-  "checked_at": "2026-12-27T20:54:15Z",
+  "checked_at": "2026-12-28T13:36:26Z",
   "concept_id": "datasets/sismos_fuentes_enlace",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 15707289,
+        "byte_size": 15709736,
         "observed_temporal": {
-          "end": "2026-12-27T17:11:26Z",
+          "end": "2026-12-28T13:19:42Z",
           "start": "2009-01-01T10:27:51Z"
         },
-        "profiled_at": "2026-12-27T20:54:15Z",
-        "row_count": 112200
+        "profiled_at": "2026-12-28T13:36:26Z",
+        "row_count": 112218
       },
       "target_ref": "data/sismos_fuentes_enlace.csv",
-      "target_sha256": "b47209f3fe8d143dd3c7a27dc38119d6256a1fe80f4c57dfe65a8a20b0857097"
+      "target_sha256": "199320686614e0f8cacd8763b4e295fee5f80a97b91b9a9f4d9f9be1af3c48ba"
     }
   ],
   "evidence_class": "observed_attestation",

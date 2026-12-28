@@ -16,7 +16,7 @@ sources:
     title: "International Seismological Centre (ISC)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-27T20:53:52Z"
+  at: "2026-12-28T13:35:53Z"
 x-odkn:
   relations:
     - predicate: skos:related

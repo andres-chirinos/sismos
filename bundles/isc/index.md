@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **International Se
 
 ## Datasets
 
-* [Sismología Cuadrante Bolivia — ISC Bulletin Relocalizado (Global)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`19,128` eventos, `2009-01-01` a `2026-12-27`) en CSV y Parquet.
+* [Sismología Cuadrante Bolivia — ISC Bulletin Relocalizado (Global)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`19,131` eventos, `2009-01-01` a `2026-12-28`) en CSV y Parquet.
 
 ## Variables
 
