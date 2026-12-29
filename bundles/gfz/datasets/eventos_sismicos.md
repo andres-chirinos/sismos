@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-28T13:35:53Z"
+  at: "2026-12-29T00:44:33Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 1180e21543dd26d4e13c54a80f6549507700bfcffdc9440e33c6e0d568043b34
+      sha256: 52b158c9f1822d9560c9ee352c86267ca3b77bd6ffb2bbd4f58fa92320da387f
       media_type: text/csv
       format: csv
       byte_size: 1648789
     - path: /data/fdsn_events.parquet
-      sha256: d619673f4ec8bfd150a74cdb70582785b8b86414a2dbbe695576a84c4cf8f69c
+      sha256: 6c3b941ca59a38595d2ae451c68db84c81fb7b44ac472880a7212eea27b2fda0
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 311242
+      byte_size: 311255
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://geofon.gfz.de/fdsnws/event/1/query"

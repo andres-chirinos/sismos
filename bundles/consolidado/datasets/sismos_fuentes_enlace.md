@@ -18,7 +18,7 @@ sources:
     title: "Metodología de Consolidación, Deduplicación y Atribución Multiagencia"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-28T13:36:10Z"
+  at: "2026-12-29T00:44:46Z"
 x-odkn:
   labels:
     pref_label:
@@ -27,7 +27,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-01T10:27:51Z"
-      end: "2026-12-28T13:19:42Z"
+      end: "2026-12-28T23:34:21Z"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -36,15 +36,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/sismos_fuentes_enlace.csv
-      sha256: 199320686614e0f8cacd8763b4e295fee5f80a97b91b9a9f4d9f9be1af3c48ba
+      sha256: 3ee8ab037082c7aea4fc47857f58224ff3e20ab5b534b66e352542570256d13f
       media_type: text/csv
       format: csv
-      byte_size: 15709736
+      byte_size: 15711379
     - path: /data/sismos_fuentes_enlace.parquet
-      sha256: f7c6e19c31e041ddc12644cc6e5e00578fe3f34409853e770b239f41ebf7660b
+      sha256: 70486de57a1691171245d7eec0049b520911b50779ff865007cc88405cdf1be1
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 4840618
+      byte_size: 4853596
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://github.com/andres-chirinos/sismos/blob/main/bundles.yaml"
@@ -64,7 +64,7 @@ x-odkn:
 
 # Tabla Puente de Enlace y Atribución por Fuente (`sismos_fuentes_enlace`)
 
-Contiene los **`112,218` registros fuente originales** provenientes de los `8` bundles del repositorio enlazados mediante `evento_consolidado_id` hacia [Catálogo Sísmico Consolidado Multiagencia](sismos_consolidado.md) y mediante `agencia_codigo` hacia [Agencias Sísmicas y Atribución Institucional](../classifications/agencias_atribucion.md).[^contrato-dp][^regla-consolidacion]
+Contiene los **`112,230` registros fuente originales** provenientes de los `8` bundles del repositorio enlazados mediante `evento_consolidado_id` hacia [Catálogo Sísmico Consolidado Multiagencia](sismos_consolidado.md) y mediante `agencia_codigo` hacia [Agencias Sísmicas y Atribución Institucional](../classifications/agencias_atribucion.md).[^contrato-dp][^regla-consolidacion]
 
 Permite auditar exactamente qué agencia aportó el hipocentro preferido (`es_hipocentro_preferido`), cuál aportó la magnitud preferida (`es_magnitud_preferida`), cuál fue la discrepancia espacial (`distancia_consenso_km`) y temporal (`delta_segundos_consenso`) de cada solución, y conservar intacta la licencia (`licencia_origen`) y la atribución institucional completa en 3FN (`agencia_codigo`, `evento_id_agencia`, `contribuyente_original`).
 

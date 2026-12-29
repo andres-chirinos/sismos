@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-28T13:35:53Z"
+  at: "2026-12-29T00:44:33Z"
 x-odkn:
   labels:
     pref_label:
@@ -30,7 +30,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-01T23:10:00Z"
-      end: "2026-12-28T13:19:42Z"
+      end: "2026-12-28T23:34:21Z"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 88a817907297b517b90992483c1fcd2e7da8d14447ffc243dce324bc597d9a89
+      sha256: 36547e171f1f7da5d0b2b375b0586c8ecf78ef1c71918b64da68344a6b805db4
       media_type: text/csv
       format: csv
-      byte_size: 12773243
+      byte_size: 12776695
     - path: /data/fdsn_events.parquet
-      sha256: fc10684938c6fbdf5707dad489c6552c35dff2d228235575e21f2067c420fa2c
+      sha256: e698cecf19b00082aadb834652e1cccaa590ab82c0d2ecf2462451412a6b4921
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 1797540
+      byte_size: 1797348
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.seismicportal.eu/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — EMSC / CSEM SeismicPortal (Europa)
 
-Catálogo sísmico abierto obtenido de **European-Mediterranean Seismological Centre (EMSC / CSEM)** (`Europa / Global (integra contribuciones regionales CSN, IGP, INPRES)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `41,271` eventos con cobertura UTC desde `2009-01-01T23:10:00Z` hasta `2026-12-28T13:19:42Z`.
+Catálogo sísmico abierto obtenido de **European-Mediterranean Seismological Centre (EMSC / CSEM)** (`Europa / Global (integra contribuciones regionales CSN, IGP, INPRES)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `41,282` eventos con cobertura UTC desde `2009-01-01T23:10:00Z` hasta `2026-12-28T23:34:21Z`.
 
 ## Contratos Físicos y Alcance
 
