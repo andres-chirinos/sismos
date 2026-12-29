@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-29T12:57:36Z"
+  at: "2026-12-29T22:20:31Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: a3a8efb43e90dd26a46d0a55c4e0370ed6df8bcc8eeac3cc5a3310459b5dd9e6
+      sha256: 9231b81216a735a74bcf2c395cad468d598197aa9e67fc6f64ca0bac82440403
       media_type: text/csv
       format: csv
-      byte_size: 3522071
+      byte_size: 3522070
     - path: /data/fdsn_events.parquet
-      sha256: ad4e45829c1e0c18a3bfef4c7c164867c14e118760cd3759b5cef34da263ec98
+      sha256: 8e2aa4109ec38a406aee78aa1617d739571e0e6baeffc9626a16f8fe1c1e18e9
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 727440
+      byte_size: 727435
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://earthquake.usgs.gov/fdsnws/event/1/query"
