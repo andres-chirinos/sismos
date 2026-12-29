@@ -1,19 +1,19 @@
 {
-  "checked_at": "2026-12-29T00:45:02Z",
+  "checked_at": "2026-12-29T12:58:19Z",
   "concept_id": "datasets/tensores_momento_gcmt",
   "distributions": [
     {
       "observed_profile": {
-        "byte_size": 329291,
+        "byte_size": 329212,
         "observed_temporal": {
           "end": "2026-08-20T18:00:18Z",
           "start": "2009-01-24T19:30:18Z"
         },
-        "profiled_at": "2026-12-29T00:45:02Z",
+        "profiled_at": "2026-12-29T12:58:19Z",
         "row_count": 995
       },
       "target_ref": "data/gcmt_moment_tensors.csv",
-      "target_sha256": "2ad5e8c09ce24005c54c8a12298be0ee6123dd10b2d45745cc6d8a32ec7618c3"
+      "target_sha256": "5e28257b00e4c8458c1e6524e1dd4647d502d832fe29f8d4cc53950355bf2cdf"
     }
   ],
   "evidence_class": "observed_attestation",
