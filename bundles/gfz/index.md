@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **GFZ German Resea
 
 ## Datasets
 
-* [Sismología Cuadrante Bolivia — GFZ GEOFON + Red IPOC (Europa)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`5,789` eventos, `2009-01-01` a `2026-12-28`) en CSV y Parquet.
+* [Sismología Cuadrante Bolivia — GFZ GEOFON + Red IPOC (Europa)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`5,790` eventos, `2009-01-01` a `2026-12-30`) en CSV y Parquet.
 
 ## Variables
 

@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-30T12:09:40Z"
+  at: "2026-12-30T22:20:53Z"
 x-odkn:
   labels:
     pref_label:
@@ -30,7 +30,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-24T19:30:18Z"
-      end: "2026-08-20T18:00:18Z"
+      end: "2026-12-30T13:08:41Z"
       accrual_periodicity: "P7D"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/gcmt_moment_tensors.csv
-      sha256: 56e71d286c8afd8439d7203fa7848f6d91c9501f6f99fe854f5167a31d167602
+      sha256: 7927cda8087c60f7363bf94b95ae3553323bad957a7458c8ca2c6e2188cb2fb4
       media_type: text/csv
       format: csv
-      byte_size: 329212
+      byte_size: 329628
     - path: /data/gcmt_moment_tensors.parquet
-      sha256: 22eef547c98979ddaea83ef98ae87c1dccc739247dbc8c8e349fc364c6b2be8e
+      sha256: a724d3127859b311e7e4eebc303add3ed4ddc065ec47d23ebb7b79830d47624c
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 80625
+      byte_size: 80709
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/jan76_dec25.ndk.gz"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Tensores de Momento Cuadrante Bolivia — Global CMT (EE.UU.)
 
-Catálogo sísmico abierto obtenido de **Global Centroid Moment Tensor (Global CMT) Project — Lamont-Doherty Earth Observatory** (`EE.UU. / Global (mecanismos focales Mw >= ~4.7)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `995` eventos con cobertura UTC desde `2009-01-24T19:30:18Z` hasta `2026-08-20T18:00:18Z`.
+Catálogo sísmico abierto obtenido de **Global Centroid Moment Tensor (Global CMT) Project — Lamont-Doherty Earth Observatory** (`EE.UU. / Global (mecanismos focales Mw >= ~4.7)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `996` eventos con cobertura UTC desde `2009-01-24T19:30:18Z` hasta `2026-12-30T13:08:41Z`.
 
 ## Contratos Físicos y Alcance
 

@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **Global Centroid 
 
 ## Datasets
 
-* [Tensores de Momento Cuadrante Bolivia — Global CMT (EE.UU.)](datasets/tensores_momento_gcmt.md) - Catálogo normalizado FDSN (`995` eventos, `2009-01-24` a `2026-08-20`) en CSV y Parquet.
+* [Tensores de Momento Cuadrante Bolivia — Global CMT (EE.UU.)](datasets/tensores_momento_gcmt.md) - Catálogo normalizado FDSN (`996` eventos, `2009-01-24` a `2026-12-30`) en CSV y Parquet.
 
 ## Variables
 

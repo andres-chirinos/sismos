@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-30T12:09:40Z"
+  at: "2026-12-30T22:20:53Z"
 x-odkn:
   labels:
     pref_label:
@@ -30,7 +30,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-01T23:09:59Z"
-      end: "2026-12-28T02:49:57Z"
+      end: "2026-12-30T17:17:56Z"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 57fa21acbc2f7dc98410a534cbc8746cca099481ae888772532a17ba5263391d
+      sha256: a7b163ff3e896ed0f3266899addf7512ea9332d30790e18f2708bd3e17605c32
       media_type: text/csv
       format: csv
-      byte_size: 3522711
+      byte_size: 3523679
     - path: /data/fdsn_events.parquet
-      sha256: 38fbdaacc1e3971a8b8976a74d9290fdd3c9ec0823c9849d5ca1a6c9750d104e
+      sha256: 39d63fd203b5d4726d0ddd5944f97259b6cbafb8ff729c7e5d7c86619ffef232
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 719500
+      byte_size: 724977
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://earthquake.usgs.gov/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — USGS ComCat (EE.UU.)
 
-Catálogo sísmico abierto obtenido de **U.S. Geological Survey (USGS) — Earthquake Hazards Program** (`EE.UU. / Global`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `11,214` eventos con cobertura UTC desde `2009-01-01T23:09:59Z` hasta `2026-12-28T02:49:57Z`.
+Catálogo sísmico abierto obtenido de **U.S. Geological Survey (USGS) — Earthquake Hazards Program** (`EE.UU. / Global`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `11,217` eventos con cobertura UTC desde `2009-01-01T23:09:59Z` hasta `2026-12-30T17:17:56Z`.
 
 ## Contratos Físicos y Alcance
 
