@@ -13,7 +13,7 @@
         "column-projection",
         "aggregation"
       ],
-      "max_bytes_hint": 11298972
+      "max_bytes_hint": 11258186
     },
     {
       "id": "sismos_consolidado-csv-l0",
@@ -25,7 +25,7 @@
         "sql-filter",
         "streaming-csv"
       ],
-      "max_bytes_hint": 33918820
+      "max_bytes_hint": 33923830
     }
   ]
 }

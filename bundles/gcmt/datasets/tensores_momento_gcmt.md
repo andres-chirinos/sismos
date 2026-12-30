@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-29T22:20:31Z"
+  at: "2026-12-30T12:09:40Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/gcmt_moment_tensors.csv
-      sha256: 826fa86ad042fad03cbf1adc865f5448729b6d37072c897a1fc92b535a7f740c
+      sha256: 56e71d286c8afd8439d7203fa7848f6d91c9501f6f99fe854f5167a31d167602
       media_type: text/csv
       format: csv
-      byte_size: 329291
+      byte_size: 329212
     - path: /data/gcmt_moment_tensors.parquet
-      sha256: f8770a0fd7a47f20e7a5e0eba069d83c9ed63023c8e59f9ccbb14bbe62bd6799
+      sha256: 22eef547c98979ddaea83ef98ae87c1dccc739247dbc8c8e349fc364c6b2be8e
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 80624
+      byte_size: 80625
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/jan76_dec25.ndk.gz"

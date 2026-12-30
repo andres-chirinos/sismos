@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-29T22:20:31Z"
+  at: "2026-12-30T12:09:40Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 9231b81216a735a74bcf2c395cad468d598197aa9e67fc6f64ca0bac82440403
+      sha256: 57fa21acbc2f7dc98410a534cbc8746cca099481ae888772532a17ba5263391d
       media_type: text/csv
       format: csv
-      byte_size: 3522070
+      byte_size: 3522711
     - path: /data/fdsn_events.parquet
-      sha256: 8e2aa4109ec38a406aee78aa1617d739571e0e6baeffc9626a16f8fe1c1e18e9
+      sha256: 38fbdaacc1e3971a8b8976a74d9290fdd3c9ec0823c9849d5ca1a6c9750d104e
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 727435
+      byte_size: 719500
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://earthquake.usgs.gov/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — USGS ComCat (EE.UU.)
 
-Catálogo sísmico abierto obtenido de **U.S. Geological Survey (USGS) — Earthquake Hazards Program** (`EE.UU. / Global`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `11,212` eventos con cobertura UTC desde `2009-01-01T23:09:59Z` hasta `2026-12-28T02:49:57Z`.
+Catálogo sísmico abierto obtenido de **U.S. Geological Survey (USGS) — Earthquake Hazards Program** (`EE.UU. / Global`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `11,214` eventos con cobertura UTC desde `2009-01-01T23:09:59Z` hasta `2026-12-28T02:49:57Z`.
 
 ## Contratos Físicos y Alcance
 

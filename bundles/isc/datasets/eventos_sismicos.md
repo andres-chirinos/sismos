@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-29T22:20:31Z"
+  at: "2026-12-30T12:09:40Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 392aa461bd4f559dc984a8333bd6a79f3d1bb2409f20eae8a869cbde17a53dd3
+      sha256: 93b05ee9da6bfab9e3a64539b929fcc1207c21e4a9156766bc3b6da321d6f5a1
       media_type: text/csv
       format: csv
       byte_size: 6748972
     - path: /data/fdsn_events.parquet
-      sha256: a3b2333ec1968b7ace049757be48cbc66c63a2a69f661eba81126a44ca67e4d6
+      sha256: b3bfc52fc868d15fb1c34e8d7dc01b8fb984fbd956389daf6f359d6233a7372e
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 1061838
+      byte_size: 1061854
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://www.isc.ac.uk/fdsnws/event/1/query"

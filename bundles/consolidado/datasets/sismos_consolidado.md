@@ -19,7 +19,7 @@ sources:
     title: "Metodología de Consolidación, Deduplicación y Atribución Multiagencia"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-29T22:20:45Z"
+  at: "2026-12-30T12:10:14Z"
 x-odkn:
   labels:
     pref_label:
@@ -28,7 +28,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-01-01T10:27:51Z"
-      end: "2026-12-29T21:35:41Z"
+      end: "2026-12-30T12:02:32Z"
       accrual_periodicity: "PT12H"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -37,15 +37,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/sismos_consolidado.csv
-      sha256: a61939e5a8537cdb1e27bfc574a55277e55f382429b2a9d5229d60840950dc59
+      sha256: c56966c290b03e97804ee80f47c9f83efc98426d90bfc8c44767f39b4270fc55
       media_type: text/csv
       format: csv
-      byte_size: 16959410
+      byte_size: 16961915
     - path: /data/sismos_consolidado.parquet
-      sha256: 66e09a962de6924fcce7687df8dd2c87a2851277a239d4f323bfd44580b4dd4e
+      sha256: f5b4441f9399fcaa1bd74617571423d73968521010b822ae2e9a310aab0dc448
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 5649486
+      byte_size: 5629093
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://github.com/andres-chirinos/sismos/blob/main/bundles.yaml"
@@ -63,10 +63,10 @@ x-odkn:
 
 # Catálogo Sísmico Consolidado Multiagencia — Cuadrante de Bolivia
 
-Tabla maestra deduplicada con **`56,854` eventos sísmicos físicos únicos** en el cuadrante `[-75.0, -28.0, -52.0, -5.0]` (`2009-01-01T10:27:51Z` a `2026-12-29T21:35:41Z`), generada por `pipelines/consolidate.py` a partir de `8` bundles fuente independientes (`osc=4,805`, `usgs=11,212`, `emsc=41,294`, `gfz=5,789`, `usp_br=6,807`, `isc=19,131`, `gcmt=995`, `csn_cl=22,211`).[^contrato-dp][^regla-consolidacion]
+Tabla maestra deduplicada con **`56,864` eventos sísmicos físicos únicos** en el cuadrante `[-75.0, -28.0, -52.0, -5.0]` (`2009-01-01T10:27:51Z` a `2026-12-30T12:02:32Z`), generada por `pipelines/consolidate.py` a partir de `8` bundles fuente independientes (`osc=4,805`, `usgs=11,214`, `emsc=41,304`, `gfz=5,789`, `usp_br=6,807`, `isc=19,131`, `gcmt=995`, `csn_cl=22,211`).[^contrato-dp][^regla-consolidacion]
 
-- **Eventos triangulados por `>= 2` agencias:** `27,781` (`48.9%`).
-- **Eventos dentro del bounding box de Bolivia (`[-69.64, -22.90, -57.45, -9.67]`):** `25,182`.
+- **Eventos triangulados por `>= 2` agencias:** `27,782` (`48.9%`).
+- **Eventos dentro del bounding box de Bolivia (`[-69.64, -22.90, -57.45, -9.67]`):** `25,186`.
 - **Eventos con tensor de momento `Mw` y planos nodales (`Global CMT`):** `995`.
 - **Atribución íntegra:** cada fila incluye `fuentes_lista`, `subagencias_contribuyentes`, `licencias_involucradas` y `atribucion_fuentes`, complementados por la trazabilidad 1:N en [Tabla Puente de Enlace y Atribución por Fuente](sismos_fuentes_enlace.md).
 

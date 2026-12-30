@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-12-29T22:21:00Z",
+  "checked_at": "2026-12-30T12:10:29Z",
   "concept_id": "classifications/agencias_atribucion",
   "distributions": [
     {
       "observed_profile": {
         "byte_size": 2669,
-        "profiled_at": "2026-12-29T22:21:00Z",
+        "profiled_at": "2026-12-30T12:10:29Z",
         "row_count": 8
       },
       "target_ref": "classifications/agencias_atribucion.csv",
