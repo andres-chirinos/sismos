@@ -18,12 +18,12 @@ x-odkn:
 
 # Sismología Consolidada Multiagencia — Cuadrante de Bolivia
 
-Catálogo maestro consolidado de **`56,875` eventos sísmicos físicos únicos** (de `112,275` registros fuente en `8` agencias, con `27,785` eventos triangulados por `>= 2` fuentes, `25,188` dentro del bounding box nacional de Bolivia y `996` enriquecidos con tensor de momento `Mw` de Global CMT).
+Catálogo maestro consolidado de **`56,880` eventos sísmicos físicos únicos** (de `112,280` registros fuente en `8` agencias, con `27,785` eventos triangulados por `>= 2` fuentes, `25,190` dentro del bounding box nacional de Bolivia y `996` enriquecidos con tensor de momento `Mw` de Global CMT).
 
 ## Datasets
 
-* [Catálogo Sísmico Consolidado Multiagencia](datasets/sismos_consolidado.md) - Tabla maestra deduplicada (`56,875` eventos físicos, consenso, dispersión epistémica y atribución).
-* [Tabla Puente de Enlace y Atribución por Fuente](datasets/sismos_fuentes_enlace.md) - Trazabilidad 1:N (`112,275` registros) entre cada evento consolidado y cada agencia contribuyente.
+* [Catálogo Sísmico Consolidado Multiagencia](datasets/sismos_consolidado.md) - Tabla maestra deduplicada (`56,880` eventos físicos, consenso, dispersión epistémica y atribución).
+* [Tabla Puente de Enlace y Atribución por Fuente](datasets/sismos_fuentes_enlace.md) - Trazabilidad 1:N (`112,280` registros) entre cada evento consolidado y cada agencia contribuyente.
 
 ## Clasificaciones
 
