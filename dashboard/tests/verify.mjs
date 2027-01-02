@@ -23,7 +23,7 @@ const MIME = {
 };
 
 const FORBIDDEN_RE =
-  /\b(ODKN|OKF|ODCS|Plane\s*0|Drift|XKOS|Crosswalk|DuckDB|SQL|Tier\s*[12]|st\/v1|ine-dpa|SHA-256|RFC-4180|cuarentena|parquet|datapackage|tableschema|fdsnws|fecha_hora_utc|evento_consolidado_id|n_fuentes|magnitud_preferida|agencia_codigo)\b/i;
+  /\b(ODKN|OKF|ODCS|Plane\s*0|Drift|XKOS|Crosswalk|DuckDB|SQL|Tier\s*[12]|st\/v1|ine-dpa|SHA-256|RFC-4180|cuarentena|parquet|datapackage|tableschema|fdsnws|fecha_hora_utc|evento_consolidado_id|n_fuentes|magnitud_preferida|agencia_codigo|ConnectTimeoutError|sync_status|network_timeout|http_5xx|stale_since|consecutive_failures)\b/i;
 
 function startServer() {
   return new Promise((resolve) => {
@@ -155,8 +155,42 @@ async function main() {
             await page.locator('[data-tab="importantes"]').click();
             const rows = await page.locator("#explorer-tbody tr").count();
             if (rows < 10) errors.push(`[datos] expected importantes rows >= 10, got ${rows}`);
+
+            const fuHeaders = await page.locator("#tbody-fuentes").locator("xpath=ancestor::table//thead//th").allTextContents();
+            if (!fuHeaders.some((h) => h.trim() === "Último dato")) {
+              errors.push(`[datos] Fuentes table missing "Último dato" header: ${JSON.stringify(fuHeaders)}`);
+            }
+            const fuDates = await page.locator("#tbody-fuentes tr td:nth-child(5)").allTextContents();
+            const validFuDates = fuDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.trim()));
+            if (fuDates.length < 5 || validFuDates.length < 5 || !fuDates.every((d) => /^(\d{4}-\d{2}-\d{2}|—)$/.test(d.trim()))) {
+              errors.push(`[datos] Fuentes "Último dato" cells invalid: ${JSON.stringify(fuDates)}`);
+            }
+            const hasDelayedFu = (await page.locator("#tbody-fuentes .pill-ochre", { hasText: "Con retraso" }).count()) > 0;
+            const avisoFuVisible = await page.locator("#fuentes-aviso").isVisible();
+            if (hasDelayedFu && !avisoFuVisible) {
+              errors.push(`[datos] Delayed agency detected but #fuentes-aviso note-box is hidden`);
+            } else if (!hasDelayedFu && avisoFuVisible) {
+              errors.push(`[datos] No delayed agency but #fuentes-aviso note-box is visible`);
+            }
           }
           if (r === "") {
+            const agHeaders = await page.locator("#tbody-agencias").locator("xpath=ancestor::table//thead//th").allTextContents();
+            if (!agHeaders.some((h) => h.trim() === "Último dato")) {
+              errors.push(`[resumen] Agencias table missing "Último dato" header: ${JSON.stringify(agHeaders)}`);
+            }
+            const agDates = await page.locator("#tbody-agencias tr td:nth-child(3)").allTextContents();
+            const validAgDates = agDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.trim()));
+            if (agDates.length < 5 || validAgDates.length < 5 || !agDates.every((d) => /^(\d{4}-\d{2}-\d{2}|—)$/.test(d.trim()))) {
+              errors.push(`[resumen] Agencias "Último dato" cells invalid: ${JSON.stringify(agDates)}`);
+            }
+            const hasDelayedAg = (await page.locator("#tbody-agencias .pill-ochre", { hasText: "Con retraso" }).count()) > 0;
+            const avisoAgVisible = await page.locator("#agencias-aviso").isVisible();
+            if (hasDelayedAg && !avisoAgVisible) {
+              errors.push(`[resumen] Delayed agency detected but #agencias-aviso note-box is hidden`);
+            } else if (!hasDelayedAg && avisoAgVisible) {
+              errors.push(`[resumen] No delayed agency but #agencias-aviso note-box is visible`);
+            }
+
             await page.locator("#open-search-btn").click();
             await page.fill("#global-search-input", "Boyuibe");
             await page.waitForTimeout(200);

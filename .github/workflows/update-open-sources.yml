@@ -67,6 +67,7 @@ jobs:
           pip install /tmp/odkn/usecases/odkn/python
 
       - name: Extraer fuentes sísmicas abiertas (sin tocar bundles/osc)
+        id: extract
         env:
           INPUT_SOURCES: ${{ github.event.inputs.sources }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
@@ -74,7 +75,29 @@ jobs:
           SOURCES="${INPUT_SOURCES:-live}"
           MODE="${INPUT_MODE:-incremental}"
           echo "Sincronizando sources=${SOURCES} mode=${MODE}"
-          python3 pipelines/extract_open_sources.py --sources "$SOURCES" --mode "$MODE" --start-year 2009
+          set +e
+          python3 pipelines/extract_open_sources.py \
+            --sources "$SOURCES" \
+            --mode "$MODE" \
+            --start-year 2009 \
+            --status-file pipelines/sync_status.json
+          EXTRACT_RC=$?
+          set -e
+          echo "extract_rc=${EXTRACT_RC}" >> "$GITHUB_OUTPUT"
+          FAILED_SOURCES="$(python3 -c '
+          import json, pathlib
+          p = pathlib.Path("pipelines/sync_status.json")
+          if p.exists():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              print(",".join(data.get("sources_failed") or []))
+          ')"
+          echo "failed_sources=${FAILED_SOURCES}" >> "$GITHUB_OUTPUT"
+          echo "Código de salida del extractor: ${EXTRACT_RC} (fuentes fallidas: ${FAILED_SOURCES:-ninguna})"
+          if [ "$EXTRACT_RC" -ne 0 ] && [ "$EXTRACT_RC" -ne 2 ]; then
+            python3 pipelines/render_sync_summary.py --status-file pipelines/sync_status.json || true
+            echo "::error::Fallo total en la extracción de fuentes abiertas (exit=${EXTRACT_RC}, fuentes fallidas: ${FAILED_SOURCES:-desconocidas}). No se modificaron los bundles."
+            exit 1
+          fi
 
       - name: Ejecutar consolidación, triangulación, deduplicación y atribución
         run: |
@@ -89,6 +112,10 @@ jobs:
             test "$output" = "[]"
           done
 
+      - name: Publicar resumen de sincronización y re-triangulación
+        run: |
+          python3 pipelines/render_sync_summary.py --status-file pipelines/sync_status.json
+
       - name: Verificar que bundles/osc no fue modificado
         run: |
           if [ -n "$(git status --porcelain -- bundles/osc)" ]; then
@@ -96,7 +123,10 @@ jobs:
             exit 1
           fi
 
-      - name: Commit y push de bundles abiertos actualizados y consolidado
+      - name: Commit y push de bundles abiertos actualizados, consolidado y estado de sincronización
+        env:
+          EXTRACT_RC: ${{ steps.extract.outputs.extract_rc }}
+          FAILED_SOURCES: ${{ steps.extract.outputs.failed_sources }}
         run: |
           git config --global user.email "bot@datosbolivia.org"
           git config --global user.name "datamesh-bot"
@@ -107,10 +137,25 @@ jobs:
             bundles/usp_br \
             bundles/isc \
             bundles/gcmt \
-            bundles/consolidado
+            bundles/consolidado \
+            pipelines/sync_status.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore(open-sources): sincronización incremental y consolidación multiagencia $(date -u +%Y-%m-%d)"
+            TODAY="$(date -u +%Y-%m-%d)"
+            if [ "$EXTRACT_RC" = "2" ]; then
+              COMMIT_MSG="chore(open-sources): sincronización parcial (falló: ${FAILED_SOURCES}) y consolidación ${TODAY}"
+            else
+              COMMIT_MSG="chore(open-sources): sincronización incremental y consolidación multiagencia ${TODAY}"
+            fi
+            git commit -m "$COMMIT_MSG"
             git push origin main
           else
-            echo "Sin cambios nuevos en fuentes abiertas ni en el consolidado."
+            echo "Sin cambios nuevos en fuentes abiertas, consolidado ni estado de sincronización."
           fi
+
+      - name: Notificar fallo parcial tras publicar fuentes exitosas
+        if: steps.extract.outputs.extract_rc == '2'
+        env:
+          FAILED_SOURCES: ${{ steps.extract.outputs.failed_sources }}
+        run: |
+          echo "::error::Sincronización parcial completada y publicada, pero fallaron las fuentes: ${FAILED_SOURCES}"
+          exit 1

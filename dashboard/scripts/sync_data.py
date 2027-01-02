@@ -21,6 +21,7 @@ from shapely.prepared import prep
 DASHBOARD_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = DASHBOARD_ROOT.parent
 BUNDLES_ROOT = REPO_ROOT / "bundles"
+SYNC_STATUS_PATH = REPO_ROOT / "pipelines" / "sync_status.json"
 GEO_DIR = DASHBOARD_ROOT / "src" / "data" / "geo"
 OUT_DIR = DASHBOARD_ROOT / "public" / "data"
 DL_DIR = OUT_DIR / "downloads"
@@ -65,6 +66,17 @@ def write_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def load_sync_status() -> dict[str, Any]:
+    """Read optional pipelines/sync_status.json strictly read-only, defaulting cleanly if absent."""
+    if not SYNC_STATUS_PATH.is_file():
+        return {}
+    try:
+        data = json.loads(SYNC_STATUS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -509,11 +521,44 @@ def main() -> None:
             }
         )
 
-    # Agency breakdown (friendly Spanish labels)
+    # Agency breakdown (friendly Spanish labels + optional read-only sync status)
+    sync_status = load_sync_status()
+    sync_sources = sync_status.get("sources", {})
+    if not isinstance(sync_sources, dict):
+        sync_sources = {}
+
     br_counts = bridge_df.groupby("agencia_codigo").size().to_dict()
+    br_latest: dict[str, str] = {}
+    if not bridge_df.empty and "fecha_hora_utc" in bridge_df.columns:
+        valid_dates = bridge_df.dropna(subset=["fecha_hora_utc"])
+        if not valid_dates.empty:
+            br_latest = (
+                valid_dates.groupby("agencia_codigo")["fecha_hora_utc"]
+                .max()
+                .astype(str)
+                .str.slice(0, 10)
+                .to_dict()
+            )
+
     ag_list = []
     for r in agencies_df.to_dict(orient="records"):
         code = r["agencia_codigo"]
+        raw_status = r["estado_extraccion"]
+        src_info = sync_sources.get(code, {})
+        is_delayed = (
+            raw_status == "active"
+            and isinstance(src_info, dict)
+            and src_info.get("status") == "failed"
+        )
+        if is_delayed:
+            estado = "Con retraso"
+            con_retraso = True
+            aviso = "Temporalmente sin respuesta; se reintegrará automáticamente al restablecerse."
+        else:
+            estado = AGENCY_STATUS_ES.get(raw_status, "Activa")
+            con_retraso = False
+            aviso = ""
+
         ag_list.append(
             {
                 "codigo": code,
@@ -521,13 +566,17 @@ def main() -> None:
                 "nombre_corto": AGENCY_SHORT.get(code, code.upper()),
                 "pais": r["pais_o_region"],
                 "licencia": r["licencia_spdx"],
-                "estado": AGENCY_STATUS_ES.get(r["estado_extraccion"], "Activa"),
+                "estado": estado,
+                "con_retraso": con_retraso,
+                "aviso": aviso,
+                "ultimo_dato": br_latest.get(code, ""),
                 "registros": int(br_counts.get(code, 0)),
                 "portal": r["url_portal"],
                 "atribucion": r["atribucion_oficial"],
             }
         )
     ag_list.sort(key=lambda a: a["registros"], reverse=True)
+    agencias_con_retraso = [a["nombre_corto"] for a in ag_list if a["con_retraso"]]
 
     bol_df = cons_df[cons_df["en_bolivia_real"]]
     tri_count = int((cons_df["n_fuentes"] >= 2).sum())
@@ -552,6 +601,7 @@ def main() -> None:
         "magnitudes": mag_dist,
         "profundidades": depth_dist,
         "agencias": ag_list,
+        "agencias_con_retraso": agencias_con_retraso,
         "gutenberg_richter": {"cuadrante": gr_quad, "bolivia": gr_bol},
     }
     write_json(OUT_DIR / "summary.json", summary)

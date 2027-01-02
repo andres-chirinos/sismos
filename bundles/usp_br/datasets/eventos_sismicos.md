@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-31T12:38:47Z"
+  at: "2027-01-02T01:32:13Z"
 x-odkn:
   labels:
     pref_label:
@@ -30,7 +30,7 @@ x-odkn:
   coverage:
     temporal:
       start: "2009-06-15T22:15:45Z"
-      end: "2026-12-18T14:24:19Z"
+      end: "2026-12-30T13:08:42Z"
       accrual_periodicity: "P1D"
     spatial_bbox: [-75.0, -28.0, -52.0, -5.0]
   contracts:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: bd5f2d5ae16213ef7272b873dd268ba1c61572ff00e11490d3163cc589d9dadb
+      sha256: 0b89d0b1d518857c1c6fe98814b465121d8419f013c928f0bb6b65ce2f793596
       media_type: text/csv
       format: csv
-      byte_size: 2063534
+      byte_size: 2063842
     - path: /data/fdsn_events.parquet
-      sha256: ff76369141a212a11ff62da496c4fa7edf15621afda14c0f1df07182697401f2
+      sha256: 90a82e50c00361eea5318407fd8a4e54affe39acd59b97a66dda059edaaf52a0
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 434703
+      byte_size: 434749
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://moho.iag.usp.br/fdsnws/event/1/query"
@@ -63,7 +63,7 @@ x-odkn:
 
 # Sismología Cuadrante Bolivia — Centro de Sismologia da USP / RSBR (Brasil)
 
-Catálogo sísmico abierto obtenido de **Centro de Sismologia da Universidade de São Paulo (IAG-USP) / RSBR** (`Brasil / Sudamérica (flanco oriental, Pantanal y Chaco)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `6,807` eventos con cobertura UTC desde `2009-06-15T22:15:45Z` hasta `2026-12-18T14:24:19Z`.
+Catálogo sísmico abierto obtenido de **Centro de Sismologia da Universidade de São Paulo (IAG-USP) / RSBR** (`Brasil / Sudamérica (flanco oriental, Pantanal y Chaco)`) dentro del cuadrante extendido de triangulación alrededor de Bolivia (`[-75.0, -28.0, -52.0, -5.0]`).[^fuente-oficial][^contrato-dp] El snapshot actual contiene `6,808` eventos con cobertura UTC desde `2009-06-15T22:15:45Z` hasta `2026-12-30T13:08:42Z`.
 
 ## Contratos Físicos y Alcance
 

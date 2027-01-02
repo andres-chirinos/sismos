@@ -4,12 +4,15 @@ para el catálogo ODKN v0.4 `bundles/consolidado/` en el cuadrante cercano a Bol
 """
 from __future__ import annotations
 
+import argparse
 import datetime
 import json
 import logging
 import math
+import os
 import statistics
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +21,8 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+
+_UNSET: Any = object()
 
 from pipelines.odkn_bundle_builder import (
     BBOX_CUADRANTE_BOLIVIA,
@@ -83,9 +88,10 @@ def _depth_cat_osc2026(depth: float | None) -> str:
     return "profundo"
 
 
-def _load_osc_unified() -> list[dict[str, Any]]:
+def _load_osc_unified(bundle_root: Path | None = None) -> list[dict[str, Any]]:
     """Carga la unión del histórico congelado Joomla + catálogo activo WordPress de bundles/osc."""
-    osc_dir = REPO_ROOT / "bundles" / "osc" / "data"
+    bundles_dir = Path(bundle_root) if bundle_root is not None else REPO_ROOT / "bundles"
+    osc_dir = bundles_dir / "osc" / "data"
     hist_pq = osc_dir / "sismology_historica.parquet"
     act_pq = osc_dir / "sismology.parquet"
     if not hist_pq.is_file() and not act_pq.is_file():
@@ -184,8 +190,13 @@ def _load_osc_unified() -> list[dict[str, Any]]:
     return records
 
 
-def _load_open_source_bundle(slug: str, resource_name: str) -> list[dict[str, Any]]:
-    pq_path = REPO_ROOT / "bundles" / slug / "data" / f"{resource_name}.parquet"
+def _load_open_source_bundle(
+    slug: str,
+    resource_name: str,
+    bundle_root: Path | None = None,
+) -> list[dict[str, Any]]:
+    bundles_dir = Path(bundle_root) if bundle_root is not None else REPO_ROOT / "bundles"
+    pq_path = bundles_dir / slug / "data" / f"{resource_name}.parquet"
     if not pq_path.is_file():
         logging.warning("[consolidate] Bundle %s no encontrado en %s; omitiendo.", slug, pq_path)
         return []
@@ -392,6 +403,179 @@ def _consolidate_schemas() -> tuple[dict[str, Any], dict[str, Any]]:
     return consolidated_schema, bridge_schema
 
 
+def load_previous_consolidation_snapshot(
+    bundle_dir: Path,
+) -> tuple[int, int, dict[tuple[str, str], tuple[str, int, str]]]:
+    """Carga el snapshot previo de `bundles/consolidado/data/*.parquet` antes de sobrescribirlo.
+
+    Retorna `(prev_unique_events, prev_bridge_links, prev_links)` donde `prev_links` mapea
+    `(agencia_codigo, evento_id_agencia) -> (prev_evento_consolidado_id, prev_n_fuentes, prev_agencia_magnitud_preferida)`.
+    """
+    data_dir = bundle_dir / "data"
+    cons_pq = data_dir / "sismos_consolidado.parquet"
+    bridge_pq = data_dir / "sismos_fuentes_enlace.parquet"
+
+    prev_unique_events = 0
+    prev_bridge_links = 0
+    prev_cons_meta: dict[str, tuple[int, str]] = {}
+
+    if cons_pq.is_file():
+        prev_cons_df = pd.read_parquet(
+            cons_pq,
+            columns=["evento_consolidado_id", "n_fuentes", "agencia_magnitud_preferida"],
+        )
+        prev_unique_events = len(prev_cons_df)
+        for ev_id, n_fuentes, ag_mag in zip(
+            prev_cons_df["evento_consolidado_id"],
+            prev_cons_df["n_fuentes"],
+            prev_cons_df["agencia_magnitud_preferida"],
+        ):
+            mag_str = "" if pd.isna(ag_mag) else str(ag_mag).strip()
+            prev_cons_meta[str(ev_id)] = (int(n_fuentes), mag_str)
+
+    prev_links: dict[tuple[str, str], tuple[str, int, str]] = {}
+    if bridge_pq.is_file():
+        prev_bridge_df = pd.read_parquet(
+            bridge_pq,
+            columns=["evento_consolidado_id", "agencia_codigo", "evento_id_agencia"],
+        )
+        prev_bridge_links = len(prev_bridge_df)
+        for ev_id, ag_code, ev_ag_id in zip(
+            prev_bridge_df["evento_consolidado_id"],
+            prev_bridge_df["agencia_codigo"],
+            prev_bridge_df["evento_id_agencia"],
+        ):
+            cons_id = str(ev_id)
+            n_fuentes, mag_str = prev_cons_meta.get(cons_id, (1, ""))
+            prev_links[(str(ag_code), str(ev_ag_id))] = (cons_id, n_fuentes, mag_str)
+
+    return prev_unique_events, prev_bridge_links, prev_links
+
+
+def compute_retriangulation_metrics(
+    prev_unique_events: int,
+    prev_bridge_links: int,
+    prev_links: dict[tuple[str, str], tuple[str, int, str]],
+    cons_df: pd.DataFrame,
+    bridge_df: pd.DataFrame,
+    *,
+    ran_at_utc: str,
+) -> dict[str, Any]:
+    """Calcula métricas exactas de difusión y re-triangulación respecto al catálogo previo."""
+    new_unique_events = len(cons_df)
+    new_bridge_links = len(bridge_df)
+
+    added_counts: dict[str, int] = {}
+    seen_new_pairs: set[tuple[str, str]] = set()
+    event_pairs: dict[str, list[tuple[str, str]]] = {}
+
+    if not bridge_df.empty:
+        for ev_id, ag_code, ev_ag_id in zip(
+            bridge_df["evento_consolidado_id"],
+            bridge_df["agencia_codigo"],
+            bridge_df["evento_id_agencia"],
+        ):
+            cons_id = str(ev_id)
+            pair = (str(ag_code), str(ev_ag_id))
+            event_pairs.setdefault(cons_id, []).append(pair)
+            if pair not in seen_new_pairs:
+                seen_new_pairs.add(pair)
+                if pair not in prev_links:
+                    added_counts[pair[0]] = added_counts.get(pair[0], 0) + 1
+
+    per_agency_added_links = dict(sorted(added_counts.items()))
+
+    mag_rank = {a: idx for idx, a in enumerate(MAG_PRIORITY)}
+    events_gained_agencies = 0
+    events_upgraded_magnitude = 0
+
+    if not cons_df.empty and prev_links:
+        for ev_id, n_fuentes, ag_mag in zip(
+            cons_df["evento_consolidado_id"],
+            cons_df["n_fuentes"],
+            cons_df["agencia_magnitud_preferida"],
+        ):
+            cons_id = str(ev_id)
+            existing_metas = [prev_links[pair] for pair in event_pairs.get(cons_id, ()) if pair in prev_links]
+            if not existing_metas:
+                continue
+
+            new_n = int(n_fuentes)
+            max_prev_n = max(meta[1] for meta in existing_metas)
+            if new_n > max_prev_n:
+                events_gained_agencies += 1
+
+            new_mag_ag = "" if pd.isna(ag_mag) else str(ag_mag).strip()
+            if new_mag_ag:
+                prev_mag_agencies = {meta[2] for meta in existing_metas}
+                if new_mag_ag not in prev_mag_agencies:
+                    prev_nonempty = [a for a in prev_mag_agencies if a]
+                    if not prev_nonempty or mag_rank.get(new_mag_ag, 99) <= min(
+                        mag_rank.get(a, 99) for a in prev_nonempty
+                    ):
+                        events_upgraded_magnitude += 1
+
+    return {
+        "prev_unique_events": prev_unique_events,
+        "new_unique_events": new_unique_events,
+        "net_new_events": new_unique_events - prev_unique_events,
+        "prev_bridge_links": prev_bridge_links,
+        "new_bridge_links": new_bridge_links,
+        "net_new_links": new_bridge_links - prev_bridge_links,
+        "per_agency_added_links": per_agency_added_links,
+        "events_gained_agencies": events_gained_agencies,
+        "events_upgraded_magnitude": events_upgraded_magnitude,
+        "ran_at_utc": ran_at_utc,
+    }
+
+
+def update_sync_status_consolidation(status_file: Path, metrics: dict[str, Any]) -> dict[str, Any]:
+    """Fusiona de forma atómica el bloque `consolidation` dentro de `pipelines/sync_status.json`."""
+    data: dict[str, Any]
+    if status_file.is_file():
+        try:
+            loaded = json.loads(status_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+            else:
+                logging.warning("[consolidate] %s no contiene un objeto JSON; reinicializando estructura mínima.", status_file)
+                data = {}
+        except (OSError, json.JSONDecodeError) as exc:
+            logging.warning("[consolidate] No se pudo leer %s (%s); reinicializando estructura mínima.", status_file, exc)
+            data = {}
+    else:
+        data = {}
+
+    data.setdefault("schema_version", "1.0")
+    data.setdefault("updated_at_utc", metrics["ran_at_utc"])
+    data["consolidation"] = metrics
+
+    payload = json.dumps(data, ensure_ascii=False, indent=2).replace("\r\n", "\n").replace("\r", "\n") + "\n"
+    status_file.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=status_file.parent,
+            prefix=f".{status_file.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as fh:
+            tmp_path = Path(fh.name)
+            fh.write(payload)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, status_file)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+    return data
+
+
 def build_consolidated_bundle(
     cons_df: pd.DataFrame,
     bridge_df: pd.DataFrame,
@@ -399,8 +583,11 @@ def build_consolidated_bundle(
     *,
     generated_at: str,
     log_date: str,
+    bundle_root: Path | None = None,
+    retriangulation_metrics: dict[str, Any] | None = None,
 ) -> None:
-    bundle_dir = REPO_ROOT / "bundles" / "consolidado"
+    bundles_dir = Path(bundle_root) if bundle_root is not None else REPO_ROOT / "bundles"
+    bundle_dir = bundles_dir / "consolidado"
     data_dir = bundle_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
@@ -464,11 +651,18 @@ def build_consolidated_bundle(
     br_pq_sha, br_pq_sz = sha256_file(bridge_pq)
     br_sch_sha, _ = sha256_file(bridge_schema_path)
 
-    t_start = str(cons_df["fecha_hora_utc"].min()).replace(" ", "T") + "Z"
-    t_end = str(cons_df["fecha_hora_utc"].max()).replace(" ", "T") + "Z"
-    n_multi = int((cons_df["n_fuentes"] >= 2).sum())
-    n_bol = int(cons_df["en_bolivia_bbox"].sum())
-    n_gcmt = int(cons_df["mw_gcmt"].notna().sum())
+    if cons_df.empty:
+        t_start = generated_at
+        t_end = generated_at
+        n_multi = 0
+        n_bol = 0
+        n_gcmt = 0
+    else:
+        t_start = str(cons_df["fecha_hora_utc"].min()).replace(" ", "T") + "Z"
+        t_end = str(cons_df["fecha_hora_utc"].max()).replace(" ", "T") + "Z"
+        n_multi = int((cons_df["n_fuentes"] >= 2).sum())
+        n_bol = int(cons_df["en_bolivia_bbox"].sum())
+        n_gcmt = int(cons_df["mw_gcmt"].notna().sum())
 
     # index.md
     write_lf(
@@ -623,18 +817,24 @@ def build_consolidated_bundle(
 
     # log.md
     counts_summary = ", ".join(f"`{k}={v:,}`" for k, v in source_counts.items())
-    write_lf(
-        bundle_dir / "log.md",
-        "\n".join(
-            [
-                "# Registro de Curación",
-                "",
-                f"## {log_date}",
-                "",
-                f"- **Consolidación multiagencia (`{GENERATED_BY}`):** Generado `bundles/consolidado` desde `8` bundles fuente ({counts_summary}) -> **`{len(cons_df):,}` eventos físicos únicos** (`{len(bridge_df):,}` registros enlazados, `{n_multi:,}` triangulados por `>= 2` fuentes, `{n_gcmt:,}` con mecanismo focal `GCMT`, `{n_bol:,}` en el recuadro de Bolivia).",
-            ]
-        ),
-    )
+    log_lines = [
+        "# Registro de Curación",
+        "",
+        f"## {log_date}",
+        "",
+        f"- **Consolidación multiagencia (`{GENERATED_BY}`):** Generado `bundles/consolidado` desde `8` bundles fuente ({counts_summary}) -> **`{len(cons_df):,}` eventos físicos únicos** (`{len(bridge_df):,}` registros enlazados, `{n_multi:,}` triangulados por `>= 2` fuentes, `{n_gcmt:,}` con mecanismo focal `GCMT`, `{n_bol:,}` en el recuadro de Bolivia).",
+    ]
+    if retriangulation_metrics is not None:
+        added_links = retriangulation_metrics.get("per_agency_added_links") or {}
+        added_str = (
+            ", ".join(f"`{ag}=+{cnt:,}`" for ag, cnt in added_links.items())
+            if added_links
+            else "sin enlaces nuevos"
+        )
+        log_lines.append(
+            f"- **Re-triangulación incremental:** delta neto `{retriangulation_metrics['net_new_events']:+,}` eventos físicos (`{retriangulation_metrics['net_new_links']:+,}` enlaces), `{retriangulation_metrics['events_gained_agencies']:,}` eventos existentes enriquecidos con nuevas agencias, `{retriangulation_metrics['events_upgraded_magnitude']:,}` con magnitud preferida promovida (enlaces añadidos por agencia: {added_str})."
+        )
+    write_lf(bundle_dir / "log.md", "\n".join(log_lines))
 
     # datasets/index.md
     write_lf(
@@ -935,6 +1135,12 @@ def build_consolidated_bundle(
                 "- Ningún evento consolidado pierde su procedencia: cada fila de `sismos_consolidado` declara `fuentes_lista`, `subagencias_contribuyentes` (preservando aportes de `CSN`/`GUC`, `IGP`/`LIM`, `INPRES`/`SJA` dentro de EMSC/ISC), `licencias_involucradas` y `atribucion_fuentes`.",
                 "- La tabla puente `sismos_fuentes_enlace` preserva el 100 % de los registros originales (`evento_consolidado_id`, `agencia_codigo`, `evento_id_agencia`, `contribuyente_original`, `licencia_origen`), y se une en 3FN por `agencia_codigo` con [Agencias Sísmicas y Atribución Institucional](../classifications/agencias_atribucion.md) para reconstruir los enlaces oficiales y los textos completos de cita institucional sin duplicar cadenas repetitivas.",
                 "",
+                "## 4. Re-triangulación Incremental y Tolerancia a Fallos de Fuentes",
+                "",
+                "- **Aislamiento ante indisponibilidad temporal:** cuando una agencia externa falla o excede los tiempos de espera de red, la extracción persiste de forma atómica únicamente los bundles que completaron sin errores y conserva intacto en disco el último snapshot válido de la fuente caída, evitando cualquier pérdida de datos históricos.",
+                "- **Re-clustering determinístico completo:** cada ejecución de `pipelines/consolidate.py` reconstruye el grafo Union-Find sobre la totalidad de los bundles disponibles en disco. Cuando una fuente previamente fuera de línea se restablece y recupera la ventana temporal pendiente, sus registros se fusionan automáticamente con los eventos que habían quedado respaldados por menos agencias: incrementan `n_fuentes`, recalculan las estadísticas de consenso y dispersión, y promueven la solución hipocentral o la magnitud preferida según la jerarquía de la sección 2 (p. ej. actualización a `Mw` de `gfz` o `gcmt`).",
+                "- **Auditoría de diferencias de re-triangulación:** antes de sobrescribir las tablas del catálogo consolidado, el consolidador toma una instantánea de los enlaces previos `(agencia_codigo, evento_id_agencia)` y cuantifica el delta neto de eventos físicos, enlaces añadidos por agencia, eventos existentes que ganaron nuevas agencias y eventos cuya magnitud preferida fue promovida.",
+                "",
                 "[^dp-cons]: Contratos de Plano 0 del catálogo consolidado en `/data/datapackage.yaml`.",
                 "[^repo-bundles]: Registro maestro de bundles en `bundles.yaml` del repositorio `andres-chirinos/sismos`.",
             ]
@@ -1070,15 +1276,35 @@ def build_consolidated_bundle(
         )
 
 
-def run_consolidation() -> tuple[pd.DataFrame, pd.DataFrame]:
+def run_consolidation(
+    status_file: Path | str | None = _UNSET,
+    *,
+    bundle_root: Path | str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     generated_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     log_date = now_utc.strftime("%Y-%m-%d")
 
+    bundles_dir = Path(bundle_root) if bundle_root is not None else REPO_ROOT / "bundles"
+    if status_file is _UNSET:
+        resolved_status_file: Path | None = (
+            bundles_dir.parent / "pipelines" / "sync_status.json"
+            if bundle_root is not None
+            else REPO_ROOT / "pipelines" / "sync_status.json"
+        )
+    elif status_file is None:
+        resolved_status_file = None
+    else:
+        resolved_status_file = Path(status_file)
+
+    prev_unique_events, prev_bridge_links, prev_links = load_previous_consolidation_snapshot(
+        bundles_dir / "consolidado"
+    )
+
     all_records: list[dict[str, Any]] = []
     source_counts: dict[str, int] = {}
 
-    osc_recs = _load_osc_unified()
+    osc_recs = _load_osc_unified(bundle_root=bundles_dir)
     source_counts["osc"] = len(osc_recs)
     all_records.extend(osc_recs)
 
@@ -1091,7 +1317,7 @@ def run_consolidation() -> tuple[pd.DataFrame, pd.DataFrame]:
         ("gcmt", "gcmt_moment_tensors"),
         ("csn_cl", "fdsn_events"),
     ]:
-        recs = _load_open_source_bundle(slug, rname)
+        recs = _load_open_source_bundle(slug, rname, bundle_root=bundles_dir)
         source_counts[slug] = len(recs)
         all_records.extend(recs)
 
@@ -1244,26 +1470,82 @@ def run_consolidation() -> tuple[pd.DataFrame, pd.DataFrame]:
                 }
             )
 
-    cons_df = pd.DataFrame(cons_rows)
-    cons_df = cons_df.sort_values(by=["fecha_hora_utc", "evento_consolidado_id"], ascending=[False, False]).reset_index(drop=True)
+    cons_schema, bridge_schema = _consolidate_schemas()
+    cons_cols = [f["name"] for f in cons_schema["fields"]]
+    bridge_cols = [f["name"] for f in bridge_schema["fields"]]
+
+    if cons_rows:
+        cons_df = pd.DataFrame(cons_rows)
+        cons_df = cons_df.sort_values(by=["fecha_hora_utc", "evento_consolidado_id"], ascending=[False, False]).reset_index(drop=True)
+    else:
+        cons_df = pd.DataFrame(columns=cons_cols)
     for ic in ("strike_1", "dip_1", "rake_1"):
         cons_df[ic] = pd.to_numeric(cons_df[ic], errors="coerce").astype("Int64")
 
-    bridge_df = pd.DataFrame(bridge_rows)
-    bridge_df = bridge_df.sort_values(
-        by=["fecha_hora_utc", "evento_consolidado_id", "agencia_codigo", "evento_id_agencia"],
-        ascending=[False, False, True, True],
-    ).reset_index(drop=True)
+    if bridge_rows:
+        bridge_df = pd.DataFrame(bridge_rows)
+        bridge_df = bridge_df.sort_values(
+            by=["fecha_hora_utc", "evento_consolidado_id", "agencia_codigo", "evento_id_agencia"],
+            ascending=[False, False, True, True],
+        ).reset_index(drop=True)
+    else:
+        bridge_df = pd.DataFrame(columns=bridge_cols)
 
-    build_consolidated_bundle(cons_df, bridge_df, source_counts, generated_at=generated_at, log_date=log_date)
+    metrics = compute_retriangulation_metrics(
+        prev_unique_events,
+        prev_bridge_links,
+        prev_links,
+        cons_df,
+        bridge_df,
+        ran_at_utc=generated_at,
+    )
+
+    build_consolidated_bundle(
+        cons_df,
+        bridge_df,
+        source_counts,
+        generated_at=generated_at,
+        log_date=log_date,
+        bundle_root=bundles_dir,
+        retriangulation_metrics=metrics,
+    )
+
+    if resolved_status_file is not None:
+        update_sync_status_consolidation(resolved_status_file, metrics)
+
     logging.info(
-        "[consolidate] Listo bundles/consolidado: %d eventos únicos, %d enlaces, %d eventos >=2 fuentes.",
+        "[consolidate] Listo bundles/consolidado: %d eventos únicos (%+d), %d enlaces (%+d), %d eventos >=2 fuentes, %d eventos enriquecidos con nuevas agencias, %d magnitudes promovidas.",
         len(cons_df),
+        metrics["net_new_events"],
         len(bridge_df),
-        int((cons_df["n_fuentes"] >= 2).sum()),
+        metrics["net_new_links"],
+        int((cons_df["n_fuentes"] >= 2).sum()) if not cons_df.empty else 0,
+        metrics["events_gained_agencies"],
+        metrics["events_upgraded_magnitude"],
     )
     return cons_df, bridge_df
 
 
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Consolida, triangula y audita diferencias multiagencia para bundles/consolidado."
+    )
+    parser.add_argument(
+        "--status-file",
+        default=None,
+        help="Ruta a pipelines/sync_status.json para registrar métricas de re-triangulación (por defecto: pipelines/sync_status.json).",
+    )
+    parser.add_argument(
+        "--bundle-root",
+        default=None,
+        help="Directorio raíz alternativo de bundles (por defecto: bundles/).",
+    )
+    return parser.parse_args(argv)
+
+
 if __name__ == "__main__":
-    run_consolidation()
+    cli_args = _parse_args()
+    run_consolidation(
+        status_file=Path(cli_args.status_file) if cli_args.status_file else _UNSET,
+        bundle_root=Path(cli_args.bundle_root) if cli_args.bundle_root else None,
+    )
