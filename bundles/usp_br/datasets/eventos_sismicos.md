@@ -21,7 +21,7 @@ sources:
     title: "Fuente, Licencia y Reglas de Atribución"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2027-01-02T01:32:13Z"
+  at: "2027-01-02T11:42:22Z"
 x-odkn:
   labels:
     pref_label:
@@ -39,15 +39,15 @@ x-odkn:
       standard: tableschema/2.0
   distributions:
     - path: /data/fdsn_events.csv
-      sha256: 0b89d0b1d518857c1c6fe98814b465121d8419f013c928f0bb6b65ce2f793596
+      sha256: 960aaf0c043e18ce59feb2f97f9ffbdcac98d8c60de54dc4eb7c0afffa00ad96
       media_type: text/csv
       format: csv
       byte_size: 2063842
     - path: /data/fdsn_events.parquet
-      sha256: 90a82e50c00361eea5318407fd8a4e54affe39acd59b97a66dda059edaaf52a0
+      sha256: e9c6ed5327fdd19fb4994199e958a3f937a73fad275030040569433f85bcd1de
       media_type: application/vnd.apache.parquet
       format: parquet
-      byte_size: 434749
+      byte_size: 434778
   lineage:
     - relation: prov:wasDerivedFrom
       ref: "https://moho.iag.usp.br/fdsnws/event/1/query"

@@ -17,7 +17,7 @@ sources:
     title: "Registro Maestro de Bundles ODKN (bundles.yaml)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2027-01-02T01:33:17Z"
+  at: "2027-01-02T11:43:15Z"
 x-odkn:
   relations:
     - predicate: skos:related

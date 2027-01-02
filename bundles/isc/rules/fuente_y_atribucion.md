@@ -17,7 +17,7 @@ sources:
     title: "Licencia / Términos (CC-BY-4.0)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2027-01-02T01:32:13Z"
+  at: "2027-01-02T11:42:22Z"
 x-odkn:
   relations:
     - predicate: skos:related

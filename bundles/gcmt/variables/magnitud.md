@@ -16,7 +16,7 @@ sources:
     title: "Global Centroid Moment Tensor (Global CMT) Project — Lamont-Doherty Earth Observatory"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2027-01-02T01:32:13Z"
+  at: "2027-01-02T11:42:22Z"
 x-odkn:
   relations:
     - predicate: skos:related

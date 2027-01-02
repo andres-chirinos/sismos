@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at_utc": "2027-01-02T01:32:13Z",
+  "updated_at_utc": "2027-01-02T11:42:22Z",
   "mode": "incremental",
   "overall_status": "partial_failure",
   "sources_requested": [
@@ -26,44 +26,44 @@
       "status": "ok",
       "error_category": null,
       "error_message": null,
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
-      "last_success_utc": "2027-01-02T01:32:13Z",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
+      "last_success_utc": "2027-01-02T11:42:22Z",
       "stale_since_utc": null,
       "consecutive_failures": 0,
       "recovered_from_outage": false,
       "window_start": "2026-11-18",
       "window_end": "2027-01-03",
-      "fetched_rows": 65,
+      "fetched_rows": 66,
       "new_rows": 1,
-      "total_rows": 11218,
-      "latest_event_utc": "2026-12-30T17:17:56Z",
-      "duration_sec": 1.533
+      "total_rows": 11219,
+      "latest_event_utc": "2027-01-02T08:59:41Z",
+      "duration_sec": 0.727
     },
     "emsc": {
       "status": "ok",
       "error_category": null,
       "error_message": null,
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
-      "last_success_utc": "2027-01-02T01:32:13Z",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
+      "last_success_utc": "2027-01-02T11:42:22Z",
       "stale_since_utc": null,
       "consecutive_failures": 0,
       "recovered_from_outage": false,
       "window_start": "2026-11-18",
       "window_end": "2027-01-03",
-      "fetched_rows": 643,
-      "new_rows": 16,
-      "total_rows": 41336,
-      "latest_event_utc": "2027-01-01T23:42:52Z",
-      "duration_sec": 3.172
+      "fetched_rows": 651,
+      "new_rows": 8,
+      "total_rows": 41344,
+      "latest_event_utc": "2027-01-02T09:46:31Z",
+      "duration_sec": 2.261
     },
     "gfz": {
       "status": "failed",
       "error_category": "network_timeout",
-      "error_message": "ConnectTimeout: HTTPSConnectionPool(host='geofon.gfz.de', port=443): Max retries exceeded with url: /fdsnws/event/1/query?format=text&minlatitude=-28.0&maxlatitude=-5.0&minlongitude=-75.0&maxlongitude=-52.0&starttime=2026-11-18&endtime=2027-01-03&nodata=204 (Caused by ConnectTimeoutError(<HTTPSConnection(host='geofon.gfz.de', port=443) at 0x7fc15a466960>, 'Connection to geofon.gfz.de timed out....",
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
+      "error_message": "ConnectTimeout: HTTPSConnectionPool(host='geofon.gfz.de', port=443): Max retries exceeded with url: /fdsnws/event/1/query?format=text&minlatitude=-28.0&maxlatitude=-5.0&minlongitude=-75.0&maxlongitude=-52.0&starttime=2026-11-18&endtime=2027-01-03&nodata=204 (Caused by ConnectTimeoutError(<HTTPSConnection(host='geofon.gfz.de', port=443) at 0x7f37d4af70b0>, 'Connection to geofon.gfz.de timed out....",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
       "last_success_utc": null,
       "stale_since_utc": "2027-01-02T01:32:13Z",
-      "consecutive_failures": 1,
+      "consecutive_failures": 2,
       "recovered_from_outage": false,
       "window_start": "2026-11-18",
       "window_end": "2027-01-03",
@@ -71,31 +71,31 @@
       "new_rows": 0,
       "total_rows": 5790,
       "latest_event_utc": "2026-12-30T13:08:42Z",
-      "duration_sec": 53.097
+      "duration_sec": 52.787
     },
     "usp_br": {
       "status": "ok",
       "error_category": null,
       "error_message": null,
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
-      "last_success_utc": "2027-01-02T01:32:13Z",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
+      "last_success_utc": "2027-01-02T11:42:22Z",
       "stale_since_utc": null,
       "consecutive_failures": 0,
       "recovered_from_outage": false,
       "window_start": "2026-11-18",
       "window_end": "2027-01-03",
       "fetched_rows": 31,
-      "new_rows": 1,
+      "new_rows": 0,
       "total_rows": 6808,
       "latest_event_utc": "2026-12-30T13:08:42Z",
-      "duration_sec": 1.57
+      "duration_sec": 1.526
     },
     "isc": {
       "status": "ok",
       "error_category": null,
       "error_message": null,
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
-      "last_success_utc": "2027-01-02T01:32:13Z",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
+      "last_success_utc": "2027-01-02T11:42:22Z",
       "stale_since_utc": null,
       "consecutive_failures": 0,
       "recovered_from_outage": false,
@@ -105,14 +105,14 @@
       "new_rows": 0,
       "total_rows": 19134,
       "latest_event_utc": "2026-12-30T17:17:56Z",
-      "duration_sec": 3.232
+      "duration_sec": 2.281
     },
     "gcmt": {
       "status": "ok",
       "error_category": null,
       "error_message": null,
-      "last_attempt_utc": "2027-01-02T01:32:13Z",
-      "last_success_utc": "2027-01-02T01:32:13Z",
+      "last_attempt_utc": "2027-01-02T11:42:22Z",
+      "last_success_utc": "2027-01-02T11:42:22Z",
       "stale_since_utc": null,
       "consecutive_failures": 0,
       "recovered_from_outage": false,
@@ -122,23 +122,22 @@
       "new_rows": 0,
       "total_rows": 996,
       "latest_event_utc": "2026-12-30T13:08:41Z",
-      "duration_sec": 3.106
+      "duration_sec": 9.456
     }
   },
   "consolidation": {
-    "prev_unique_events": 56880,
-    "new_unique_events": 56896,
-    "net_new_events": 16,
-    "prev_bridge_links": 112280,
-    "new_bridge_links": 112298,
-    "net_new_links": 18,
+    "prev_unique_events": 56896,
+    "new_unique_events": 56904,
+    "net_new_events": 8,
+    "prev_bridge_links": 112298,
+    "new_bridge_links": 112307,
+    "net_new_links": 9,
     "per_agency_added_links": {
-      "emsc": 16,
-      "usgs": 1,
-      "usp_br": 1
+      "emsc": 8,
+      "usgs": 1
     },
-    "events_gained_agencies": 2,
+    "events_gained_agencies": 0,
     "events_upgraded_magnitude": 0,
-    "ran_at_utc": "2027-01-02T01:33:17Z"
+    "ran_at_utc": "2027-01-02T11:43:15Z"
   }
 }
