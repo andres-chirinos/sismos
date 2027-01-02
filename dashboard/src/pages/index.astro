@@ -120,12 +120,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             <tr>
               <th>Institución</th>
               <th>Estado</th>
+              <th>Último dato</th>
               <th class="num">Registros</th>
             </tr>
           </thead>
           <tbody id="tbody-agencias"></tbody>
         </table>
       </div>
+      <div id="agencias-aviso" class="note-box" style="display:none;margin-top:12px;border-left-color:var(--ochre);" role="status"></div>
     </article>
   </section>
 
@@ -333,6 +335,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       });
 
       // 6. Agencies table
+      const pillClass = (estado: string) =>
+        estado === "Activa" ? "pill-navy" : estado === "Con retraso" ? "pill-ochre" : "pill-neutral";
       const tbodyAg = document.getElementById("tbody-agencias")!;
       tbodyAg.innerHTML = summary.agencias
         .map(
@@ -342,11 +346,29 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             <a href="${escapeHtml(a.portal)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(a.nombre_corto)}</strong></a><br />
             <span style="font-size:0.76rem;color:var(--ink-muted)">${escapeHtml(a.licencia)}</span>
           </td>
-          <td><span class="pill ${a.estado === "Activa" ? "pill-navy" : "pill-neutral"}">${escapeHtml(a.estado)}</span></td>
+          <td><span class="pill ${pillClass(a.estado)}"${a.aviso ? ` title="${escapeHtml(a.aviso)}"` : ""}>${escapeHtml(a.estado)}</span></td>
+          <td style="white-space:nowrap;font-variant-numeric:tabular-nums">${escapeHtml(a.ultimo_dato || "—")}</td>
           <td class="num">${fmtInt(a.registros)}</td>
         </tr>`
         )
         .join("");
+
+      const delayed: string[] = Array.isArray(summary.agencias_con_retraso) ? summary.agencias_con_retraso : [];
+      const avisoEl = document.getElementById("agencias-aviso");
+      if (avisoEl) {
+        if (delayed.length > 0) {
+          const listText =
+            delayed.length === 1
+              ? delayed[0]
+              : `${delayed.slice(0, -1).join(", ")} y ${delayed[delayed.length - 1]}`;
+          const verb = delayed.length === 1 ? "se encuentra" : "se encuentran";
+          avisoEl.innerHTML = `<strong>Nota de disponibilidad:</strong> ${escapeHtml(listText)} ${verb} temporalmente sin respuesta. Los eventos recientes se mantienen actualizados con el resto de agencias y sus registros se reintegrarán y re-triangularán automáticamente al restablecerse.`;
+          avisoEl.style.display = "block";
+        } else {
+          avisoEl.innerHTML = "";
+          avisoEl.style.display = "none";
+        }
+      }
     }
 
     init();

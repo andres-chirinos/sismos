@@ -14,14 +14,22 @@ Fuentes soportadas (100% abiertas, sin scraping no autorizado):
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime
 import gzip
 import io
+import json
 import logging
 import math
+import os
+import random
+import socket
 import sys
+import tempfile
+import threading
 import time
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +53,21 @@ MAX_LAT = -5.0
 MIN_LON = -75.0
 MAX_LON = -52.0
 USER_AGENT = "sismos-bolivia-odkn/0.4 (+https://github.com/andres-chirinos/sismos)"
+
+STATUS_SCHEMA_VERSION = "1.0"
+DEFAULT_WORKERS = 6
+DEFAULT_CONNECT_TIMEOUT = 15.0
+DEFAULT_READ_TIMEOUT = 60.0
+DEFAULT_RETRIES = 3
+DEFAULT_BACKOFF_BASE = 2.0
+INCREMENTAL_LOOKBACK_DAYS = 45
+WATERMARK_OVERLAP_DAYS = 14
+MAX_INCREMENTAL_CHUNK_DAYS = 365
+GCMT_QUICK_MAX_GAP_DAYS = 90
+RETRYABLE_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+LIVE_SOURCES = ("usgs", "emsc", "gfz", "usp_br", "isc", "gcmt")
+GCMT_HISTORICAL_URL = "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/jan76_dec25.ndk.gz"
+GCMT_QUICK_URL = "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_QUICK/qcmt.ndk"
 
 FDSN_COLUMNS = [
     "agencia_codigo",
@@ -195,27 +218,140 @@ SOURCE_SPECS: dict[str, SourceBundleSpec] = {
 }
 
 
-def _http_get(url: str, *, params: dict[str, Any] | None = None, timeout: int = 45, retries: int = 3) -> requests.Response:
+def classify_error(exc: BaseException) -> str:
+    """Clasifica una excepción de extracción en una categoría operativa canónica."""
+    seen: set[int] = set()
+    cur: BaseException | None = exc
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        # Evaluar Timeout antes que ConnectionError: ConnectTimeout hereda de ambos en requests.
+        if isinstance(cur, (requests.exceptions.Timeout, TimeoutError, socket.timeout)):
+            return "network_timeout"
+        if isinstance(cur, requests.exceptions.HTTPError):
+            resp = getattr(cur, "response", None)
+            code = getattr(resp, "status_code", None) if resp is not None else None
+            if isinstance(code, int):
+                if 500 <= code < 600:
+                    return "http_5xx"
+                if 400 <= code < 500:
+                    return "http_4xx"
+            return "unknown_error"
+        if isinstance(cur, (requests.exceptions.ConnectionError, requests.exceptions.ChunkedEncodingError)):
+            return "connection_error"
+        if isinstance(
+            cur,
+            (
+                ValueError,
+                KeyError,
+                json.JSONDecodeError,
+                zipfile.BadZipFile,
+                gzip.BadGzipFile,
+                zlib.error,
+                EOFError,
+                UnicodeDecodeError,
+                pd.errors.ParserError,
+                pd.errors.EmptyDataError,
+                requests.exceptions.ContentDecodingError,
+            ),
+        ):
+            return "parse_error"
+        cur = cur.__cause__
+    return "unknown_error"
+
+
+def _format_error_message(exc: BaseException, max_len: int = 400) -> str:
+    raw = f"{type(exc).__name__}: {exc}".replace("\r", " ").replace("\n", " ").strip()
+    if len(raw) > max_len:
+        return raw[: max_len - 3].rstrip() + "..."
+    return raw
+
+
+def _ensure_utc(dt: datetime.datetime) -> datetime.datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _format_utc_iso(dt: datetime.datetime) -> str:
+    return _ensure_utc(dt).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _http_get(
+    url: str,
+    *,
+    params: dict[str, Any] | None = None,
+    connect_timeout: float = DEFAULT_CONNECT_TIMEOUT,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    timeout: float | tuple[float, float] | None = None,
+    retries: int = DEFAULT_RETRIES,
+    backoff_base: float = DEFAULT_BACKOFF_BASE,
+    session: requests.Session | None = None,
+) -> requests.Response:
+    if timeout is not None:
+        if isinstance(timeout, tuple):
+            req_timeout: tuple[float, float] = (float(timeout[0]), float(timeout[1]))
+        else:
+            req_timeout = (min(float(connect_timeout), float(timeout)), float(timeout))
+    else:
+        req_timeout = (float(connect_timeout), float(read_timeout))
+
+    attempts = max(1, int(retries))
+    requester = session if session is not None else requests
     last_exc: Exception | None = None
-    for attempt in range(1, retries + 1):
+
+    for attempt in range(1, attempts + 1):
         try:
-            resp = requests.get(
+            resp = requester.get(
                 url,
                 params=params,
-                timeout=timeout,
+                timeout=req_timeout,
                 headers={"User-Agent": USER_AGENT},
             )
             if resp.status_code in (200, 204):
                 return resp
-            if resp.status_code in (429, 500, 502, 503, 504):
-                time.sleep(2.0 * attempt)
-                continue
+            if resp.status_code in RETRYABLE_HTTP_STATUSES:
+                last_exc = requests.HTTPError(f"HTTP {resp.status_code} en {url}", response=resp)
+                if attempt < attempts:
+                    delay = backoff_base * (2 ** (attempt - 1)) + random.uniform(0.2, 1.2)
+                    logging.warning(
+                        "HTTP %d en %s (intento %d/%d); reintentando en %.2fs",
+                        resp.status_code,
+                        url,
+                        attempt,
+                        attempts,
+                        delay,
+                    )
+                    time.sleep(delay)
+                    continue
+                raise last_exc
+            # Errores 4xx determinísticos (400/401/403/404, etc.) no se reintentan.
             resp.raise_for_status()
             return resp
-        except Exception as exc:
+        except requests.HTTPError:
+            raise
+        except (
+            requests.exceptions.ConnectTimeout,
+            requests.exceptions.ReadTimeout,
+            requests.exceptions.Timeout,
+            requests.exceptions.ConnectionError,
+        ) as exc:
             last_exc = exc
-            time.sleep(2.0 * attempt)
-    raise RuntimeError(f"Error HTTP en {url}: {last_exc}")
+            if attempt < attempts:
+                delay = backoff_base * (2 ** (attempt - 1)) + random.uniform(0.2, 1.2)
+                logging.warning(
+                    "%s en %s (intento %d/%d); reintentando en %.2fs",
+                    type(exc).__name__,
+                    url,
+                    attempt,
+                    attempts,
+                    delay,
+                )
+                time.sleep(delay)
+                continue
+            raise
+
+    assert last_exc is not None
+    raise last_exc
 
 
 def _clean_text(val: Any) -> str:
@@ -264,15 +400,127 @@ def _event_url(slug: str, event_id: str) -> str:
     return SOURCE_SPECS[slug].agency_url
 
 
+def _max_event_dt_from_df(df: pd.DataFrame) -> datetime.datetime | None:
+    if df.empty or "fecha_hora_utc" not in df.columns:
+        return None
+    parsed = pd.to_datetime(df["fecha_hora_utc"], utc=True, errors="coerce").dropna()
+    if parsed.empty:
+        return None
+    return _ensure_utc(parsed.max().to_pydatetime())
+
+
+def _latest_event_iso_from_df(df: pd.DataFrame) -> str | None:
+    max_dt = _max_event_dt_from_df(df)
+    return _format_utc_iso(max_dt) if max_dt is not None else None
+
+
+def _inspect_existing_csv(existing_csv: Path) -> tuple[int | None, datetime.datetime | None, str | None]:
+    if not existing_csv.is_file():
+        return None, None, None
+    try:
+        df = pd.read_csv(existing_csv, usecols=["fecha_hora_utc"], dtype={"fecha_hora_utc": str})
+    except Exception:
+        try:
+            df = pd.read_csv(existing_csv)
+        except Exception:
+            return None, None, None
+    row_count = len(df)
+    max_dt = _max_event_dt_from_df(df)
+    latest_iso = _format_utc_iso(max_dt) if max_dt is not None else None
+    return row_count, max_dt, latest_iso
+
+
+def _read_existing_event_ids(existing_csv: Path) -> set[str]:
+    if not existing_csv.is_file():
+        return set()
+    try:
+        df = pd.read_csv(existing_csv, usecols=["evento_id_agencia"], dtype={"evento_id_agencia": str})
+        return set(df["evento_id_agencia"].dropna().astype(str))
+    except Exception:
+        return set()
+
+
+def _chunk_date_range(
+    start_date: datetime.date,
+    end_date: datetime.date,
+    *,
+    max_chunk_days: int = MAX_INCREMENTAL_CHUNK_DAYS,
+) -> list[tuple[str, str]]:
+    if end_date <= start_date:
+        end_date = start_date + datetime.timedelta(days=1)
+    windows: list[tuple[str, str]] = []
+    cur = start_date
+    step = datetime.timedelta(days=max(1, max_chunk_days))
+    while cur < end_date:
+        nxt = min(cur + step, end_date)
+        windows.append((cur.strftime("%Y-%m-%d"), nxt.strftime("%Y-%m-%d")))
+        cur = nxt
+    return windows
+
+
+def compute_fdsn_windows(
+    slug: str,
+    *,
+    start_year: int,
+    end_dt: datetime.datetime,
+    mode: str,
+    last_event_dt: datetime.datetime | None = None,
+) -> list[tuple[str, str]]:
+    """Calcula ventanas de consulta FDSNWS con recuperación automática por watermark en modo incremental."""
+    end_utc = _ensure_utc(end_dt)
+    end_date = (end_utc + datetime.timedelta(days=1)).date()
+    min_allowed_dt = datetime.datetime(start_year, 1, 1, tzinfo=datetime.timezone.utc)
+
+    if mode == "incremental" and last_event_dt is not None:
+        last_utc = _ensure_utc(last_event_dt)
+        default_start = end_utc - datetime.timedelta(days=INCREMENTAL_LOOKBACK_DAYS)
+        watermark_start = last_utc - datetime.timedelta(days=WATERMARK_OVERLAP_DAYS)
+        window_start_dt = min(default_start, watermark_start)
+        if window_start_dt < min_allowed_dt:
+            window_start_dt = min_allowed_dt
+        return _chunk_date_range(
+            window_start_dt.date(),
+            end_date,
+            max_chunk_days=MAX_INCREMENTAL_CHUNK_DAYS,
+        )
+
+    if mode == "incremental":
+        # Sin CSV previo o sin watermark válido: cubrir desde start_year-01-01 en chunks <= 365 días.
+        return _chunk_date_range(
+            min_allowed_dt.date(),
+            end_date,
+            max_chunk_days=MAX_INCREMENTAL_CHUNK_DAYS,
+        )
+
+    end_year = end_utc.year
+    # Para fuentes rápidas con pocos eventos (<15k total) consultar en bloques de 3 años; EMSC/ISC por año
+    step = 1 if slug in ("emsc", "isc") else 3
+    windows: list[tuple[str, str]] = []
+    y = start_year
+    while y <= end_year:
+        y_next = min(y + step, end_year + 1)
+        w_start = f"{y}-01-01"
+        w_end = end_date.strftime("%Y-%m-%d") if y_next > end_year else f"{y_next}-01-01"
+        windows.append((w_start, w_end))
+        y = y_next
+    return windows
+
+
 def _parse_fdsn_text(slug: str, text: str, captured_at: str) -> list[dict[str, Any]]:
     spec = SOURCE_SPECS[slug]
     lines = [ln for ln in text.splitlines() if ln.strip()]
     if not lines:
         return []
 
+    if "|" not in lines[0]:
+        raise ValueError(f"Respuesta FDSN inválida para {slug} (encabezado sin separador '|'): {lines[0][:120]}")
+
     header_line = lines[0].lstrip("#").strip()
     headers = [h.strip().lower() for h in header_line.split("|")]
     idx = {name: i for i, name in enumerate(headers)}
+    has_id = "eventid" in idx or "event_id" in idx
+    if not (has_id and "time" in idx and "latitude" in idx and "longitude" in idx):
+        raise ValueError(f"Encabezado FDSN incompleto para {slug}: {headers[:8]}")
 
     def get_col(parts: list[str], *aliases: str) -> str:
         for a in aliases:
@@ -358,26 +606,42 @@ def extract_fdsn_source(
     mode: str,
     existing_csv: Path,
     captured_at: str,
-) -> pd.DataFrame:
-    """Extrae eventos vía FDSNWS 1.2 (en chunks anuales o ventana incremental de 45 días)."""
+    connect_timeout: float = DEFAULT_CONNECT_TIMEOUT,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    session: requests.Session | None = None,
+    meta_out: dict[str, Any] | None = None,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Extrae eventos vía FDSNWS 1.2 con recuperación por watermark y chunking <= 365 días."""
     spec = SOURCE_SPECS[slug]
     existing_df = pd.DataFrame(columns=FDSN_COLUMNS)
+    last_event_dt: datetime.datetime | None = None
+
     if mode == "incremental" and existing_csv.is_file():
         existing_df = pd.read_csv(existing_csv, dtype={"evento_id_agencia": str, "id_contribuyente": str})
-        window_start = (end_dt - datetime.timedelta(days=45)).strftime("%Y-%m-%d")
-        windows = [(window_start, (end_dt + datetime.timedelta(days=1)).strftime("%Y-%m-%d"))]
+        existing_ids = set(existing_df["evento_id_agencia"].dropna().astype(str))
+        last_event_dt = _max_event_dt_from_df(existing_df)
     else:
-        end_year = end_dt.year
-        # Para fuentes rápidas con pocos eventos (<15k total) consultar en bloques de 3 años; EMSC/ISC por año
-        step = 1 if slug in ("emsc", "isc") else 3
-        windows = []
-        y = start_year
-        while y <= end_year:
-            y_next = min(y + step, end_year + 1)
-            w_start = f"{y}-01-01"
-            w_end = (end_dt + datetime.timedelta(days=1)).strftime("%Y-%m-%d") if y_next > end_year else f"{y_next}-01-01"
-            windows.append((w_start, w_end))
-            y = y_next
+        existing_ids = _read_existing_event_ids(existing_csv)
+
+    windows = compute_fdsn_windows(
+        slug,
+        start_year=start_year,
+        end_dt=end_dt,
+        mode=mode,
+        last_event_dt=last_event_dt,
+    )
+
+    meta: dict[str, Any] = meta_out if meta_out is not None else {}
+    meta.update(
+        {
+            "window_start": windows[0][0],
+            "window_end": windows[-1][1],
+            "fetched_rows": 0,
+            "new_rows": 0,
+            "chunks": len(windows),
+        }
+    )
 
     all_rows: list[dict[str, Any]] = []
     for w_start, w_end in windows:
@@ -403,16 +667,27 @@ def extract_fdsn_source(
             elif slug == "isc":
                 params["minmagnitude"] = 3.5
 
-        resp = _http_get(spec.api_endpoint, params=params, timeout=60)
+        resp = _http_get(
+            spec.api_endpoint,
+            params=params,
+            connect_timeout=connect_timeout,
+            read_timeout=read_timeout,
+            retries=retries,
+            session=session,
+        )
         if resp.status_code == 204 or not resp.text.strip():
             logging.info("[%s] %s..%s: 0 eventos", slug, w_start, w_end)
             continue
         batch = _parse_fdsn_text(slug, resp.text, captured_at)
         logging.info("[%s] %s..%s: %d eventos", slug, w_start, w_end, len(batch))
         all_rows.extend(batch)
-        time.sleep(0.25)
+        if len(windows) > 1:
+            time.sleep(0.25)
 
     new_df = pd.DataFrame(all_rows, columns=FDSN_COLUMNS)
+    fetched_ids = set(new_df["evento_id_agencia"].dropna().astype(str)) if not new_df.empty else set()
+    new_rows_count = len(fetched_ids - existing_ids)
+
     if not existing_df.empty and not new_df.empty:
         combined = pd.concat([new_df, existing_df], ignore_index=True)
     elif not new_df.empty:
@@ -422,10 +697,15 @@ def extract_fdsn_source(
 
     combined = combined.drop_duplicates(subset=["evento_id_agencia"], keep="first")
     combined = combined.sort_values(by=["fecha_hora_utc", "evento_id_agencia"], ascending=[False, False]).reset_index(drop=True)
-    return combined[FDSN_COLUMNS]
+
+    meta["fetched_rows"] = len(all_rows)
+    meta["new_rows"] = new_rows_count
+    return combined[FDSN_COLUMNS], meta
 
 
 def _parse_ndk_text(text: str, start_year: int, captured_at: str) -> list[dict[str, Any]]:
+    if text.lstrip().startswith("<"):
+        raise ValueError("Respuesta HTML inesperada en lugar de catálogo .ndk de Global CMT")
     spec = SOURCE_SPECS["gcmt"]
     raw_lines = [ln.rstrip("\r\n") for ln in text.splitlines() if ln.strip()]
     rows: list[dict[str, Any]] = []
@@ -499,45 +779,151 @@ def _parse_ndk_text(text: str, start_year: int, captured_at: str) -> list[dict[s
     return rows
 
 
-def extract_gcmt(start_year: int, mode: str, existing_csv: Path, captured_at: str) -> pd.DataFrame:
-    """Extrae tensores de momento Global CMT (archivo histórico + Quick CMT)."""
+def extract_gcmt(
+    start_year: int,
+    mode: str,
+    existing_csv: Path,
+    captured_at: str,
+    *,
+    end_dt: datetime.datetime | None = None,
+    connect_timeout: float = DEFAULT_CONNECT_TIMEOUT,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    session: requests.Session | None = None,
+    meta_out: dict[str, Any] | None = None,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Extrae tensores de momento Global CMT (archivo histórico .ndk.gz cuando corresponde + Quick CMT)."""
     cols = FDSN_COLUMNS + GCMT_EXTRA_COLUMNS
+    end_utc = _ensure_utc(end_dt) if end_dt is not None else datetime.datetime.now(datetime.timezone.utc)
     rows: list[dict[str, Any]] = []
     existing_df = pd.DataFrame(columns=cols)
+    last_event_dt: datetime.datetime | None = None
+    fetch_historical = True
+
     if mode == "incremental" and existing_csv.is_file():
         existing_df = pd.read_csv(existing_csv, dtype={"evento_id_agencia": str})
+        existing_ids = set(existing_df["evento_id_agencia"].dropna().astype(str))
+        last_event_dt = _max_event_dt_from_df(existing_df)
+        if last_event_dt is not None and (end_utc - last_event_dt) <= datetime.timedelta(days=GCMT_QUICK_MAX_GAP_DAYS):
+            fetch_historical = False
+        elif last_event_dt is not None:
+            logging.info(
+                "[gcmt] Último evento local (%s) tiene > %d días; refrescando también archivo histórico .ndk.gz.",
+                _format_utc_iso(last_event_dt),
+                GCMT_QUICK_MAX_GAP_DAYS,
+            )
     else:
-        hist_url = "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/jan76_dec25.ndk.gz"
-        logging.info("[gcmt] Descargando archivo histórico %s...", hist_url)
-        r_hist = _http_get(hist_url, timeout=90)
+        existing_ids = _read_existing_event_ids(existing_csv)
+
+    window_start = (
+        f"{start_year}-01-01"
+        if fetch_historical or last_event_dt is None
+        else last_event_dt.strftime("%Y-%m-%d")
+    )
+    window_end = (end_utc + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+
+    meta: dict[str, Any] = meta_out if meta_out is not None else {}
+    meta.update(
+        {
+            "window_start": window_start,
+            "window_end": window_end,
+            "fetched_rows": 0,
+            "new_rows": 0,
+            "used_historical_archive": fetch_historical,
+        }
+    )
+
+    if fetch_historical:
+        logging.info("[gcmt] Descargando archivo histórico %s...", GCMT_HISTORICAL_URL)
+        r_hist = _http_get(
+            GCMT_HISTORICAL_URL,
+            connect_timeout=connect_timeout,
+            read_timeout=max(float(read_timeout), 90.0),
+            retries=retries,
+            session=session,
+        )
         hist_text = gzip.decompress(r_hist.content).decode("utf-8", errors="replace")
         rows.extend(_parse_ndk_text(hist_text, start_year, captured_at))
 
-    quick_url = "https://www.ldeo.columbia.edu/~gcmt/projects/CMT/catalog/NEW_QUICK/qcmt.ndk"
-    logging.info("[gcmt] Descargando Quick CMT %s...", quick_url)
-    r_quick = _http_get(quick_url, timeout=60)
+    logging.info("[gcmt] Descargando Quick CMT %s...", GCMT_QUICK_URL)
+    r_quick = _http_get(
+        GCMT_QUICK_URL,
+        connect_timeout=connect_timeout,
+        read_timeout=read_timeout,
+        retries=retries,
+        session=session,
+    )
     rows.extend(_parse_ndk_text(r_quick.text, start_year, captured_at))
 
     new_df = pd.DataFrame(rows, columns=cols)
-    combined = pd.concat([new_df, existing_df], ignore_index=True) if not existing_df.empty else new_df
+    fetched_ids = set(new_df["evento_id_agencia"].dropna().astype(str)) if not new_df.empty else set()
+    new_rows_count = len(fetched_ids - existing_ids)
+
+    if not existing_df.empty and not new_df.empty:
+        combined = pd.concat([new_df, existing_df], ignore_index=True)
+    elif not new_df.empty:
+        combined = new_df
+    else:
+        combined = existing_df
+
     combined = combined.drop_duplicates(subset=["evento_id_agencia"], keep="first")
     combined = combined.sort_values(by=["fecha_hora_utc", "evento_id_agencia"], ascending=[False, False]).reset_index(drop=True)
     for int_col in ("strike_1", "dip_1", "rake_1", "strike_2", "dip_2", "rake_2"):
         combined[int_col] = pd.to_numeric(combined[int_col], errors="coerce").astype("Int64")
-    return combined[cols]
+
+    meta["fetched_rows"] = len(rows)
+    meta["new_rows"] = new_rows_count
+    return combined[cols], meta
 
 
-def extract_csn_zenodo(start_year: int, mode: str, existing_csv: Path, captured_at: str) -> pd.DataFrame:
+def extract_csn_zenodo(
+    start_year: int,
+    mode: str,
+    existing_csv: Path,
+    captured_at: str,
+    *,
+    connect_timeout: float = DEFAULT_CONNECT_TIMEOUT,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    session: requests.Session | None = None,
+    meta_out: dict[str, Any] | None = None,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Extrae el catálogo relocalizado CSN Chile (Zenodo CC-BY-4.0, 2009–2020, M>=3.0)."""
+    meta: dict[str, Any] = meta_out if meta_out is not None else {}
+    meta.update(
+        {
+            "window_start": f"{start_year}-01-01",
+            "window_end": "2020-12-31",
+            "fetched_rows": 0,
+            "new_rows": 0,
+            "skipped_unchanged": False,
+        }
+    )
+
     if mode == "incremental" and existing_csv.is_file():
         logging.info("[csn_cl] Archivo cerrado Zenodo ya materializado; omitiendo descarga en modo incremental.")
-        return pd.read_csv(existing_csv, dtype={"evento_id_agencia": str, "id_contribuyente": str})[FDSN_COLUMNS]
+        existing_df = pd.read_csv(existing_csv, dtype={"evento_id_agencia": str, "id_contribuyente": str})[FDSN_COLUMNS]
+        meta["skipped_unchanged"] = True
+        return existing_df, meta
 
+    existing_ids = _read_existing_event_ids(existing_csv)
     spec = SOURCE_SPECS["csn_cl"]
-    rec = _http_get(spec.api_endpoint, timeout=30).json()
+    rec = _http_get(
+        spec.api_endpoint,
+        connect_timeout=connect_timeout,
+        read_timeout=min(float(read_timeout), 60.0),
+        retries=retries,
+        session=session,
+    ).json()
     zip_url = rec["files"][0]["links"]["self"]
     logging.info("[csn_cl] Descargando archivo Zenodo CC-BY-4.0...")
-    zr = _http_get(zip_url, timeout=90)
+    zr = _http_get(
+        zip_url,
+        connect_timeout=connect_timeout,
+        read_timeout=max(float(read_timeout), 90.0),
+        retries=retries,
+        session=session,
+    )
     zf = zipfile.ZipFile(io.BytesIO(zr.content))
     target_member = next(n for n in zf.namelist() if n.endswith("CHILE_SEISMICITY_RELOCATED.csv"))
     raw_df = pd.read_csv(io.BytesIO(zf.read(target_member)))
@@ -596,20 +982,51 @@ def extract_csn_zenodo(start_year: int, mode: str, existing_csv: Path, captured_
     df = pd.DataFrame(rows, columns=FDSN_COLUMNS)
     df = df.drop_duplicates(subset=["evento_id_agencia"], keep="first")
     df = df.sort_values(by=["fecha_hora_utc", "evento_id_agencia"], ascending=[False, False]).reset_index(drop=True)
-    return df[FDSN_COLUMNS]
+
+    fetched_ids = set(df["evento_id_agencia"].dropna().astype(str)) if not df.empty else set()
+    meta["fetched_rows"] = len(rows)
+    meta["new_rows"] = len(fetched_ids - existing_ids)
+    return df[FDSN_COLUMNS], meta
 
 
-def save_and_build_bundle(slug: str, df: pd.DataFrame, *, generated_at: str, log_date: str) -> None:
+def save_and_build_bundle(
+    slug: str,
+    df: pd.DataFrame,
+    *,
+    generated_at: str,
+    log_date: str,
+    bundles_root: Path | None = None,
+) -> None:
     spec = SOURCE_SPECS[slug]
-    bundle_dir = REPO_ROOT / "bundles" / slug
+    base_bundles = bundles_root if bundles_root is not None else (REPO_ROOT / "bundles")
+    bundle_dir = base_bundles / slug
     data_dir = bundle_dir / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
-
     csv_path = data_dir / f"{spec.resource_name}.csv"
     pq_path = data_dir / f"{spec.resource_name}.parquet"
 
-    df.to_csv(csv_path, index=False, encoding="utf-8", lineterminator="\n")
-    df.to_parquet(pq_path, index=False)
+    # Guardia contra sobrescritura destructiva con DataFrame vacío sobre bundle existente con datos.
+    if df.empty and csv_path.is_file():
+        existing_rows, _, _ = _inspect_existing_csv(csv_path)
+        if existing_rows and existing_rows > 0:
+            raise ValueError(
+                f"[{slug}] Rechazando sobrescritura: DataFrame vacío sobre bundle existente con {existing_rows} eventos."
+            )
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+    tid = threading.get_ident()
+    pid = os.getpid()
+    tmp_csv = data_dir / f".{spec.resource_name}.csv.{pid}.{tid}.tmp"
+    tmp_pq = data_dir / f".{spec.resource_name}.parquet.{pid}.{tid}.tmp"
+    try:
+        df.to_csv(tmp_csv, index=False, encoding="utf-8", lineterminator="\n")
+        df.to_parquet(tmp_pq, index=False)
+        os.replace(tmp_csv, csv_path)
+        os.replace(tmp_pq, pq_path)
+    except Exception:
+        for tmp_path in (tmp_csv, tmp_pq):
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+        raise
 
     t_min = str(df["fecha_hora_utc"].min()).replace(" ", "T") + "Z" if not df.empty else generated_at
     t_max = str(df["fecha_hora_utc"].max()).replace(" ", "T") + "Z" if not df.empty else generated_at
@@ -626,9 +1043,371 @@ def save_and_build_bundle(slug: str, df: pd.DataFrame, *, generated_at: str, log
     logging.info("[%s] Bundle ODKN v0.4 materializado en %s (%d eventos, %s .. %s)", slug, bundle_dir, len(df), t_min, t_max)
 
 
-def main() -> None:
+def resolve_sources(sources: str | list[str]) -> list[str]:
+    if isinstance(sources, str):
+        raw = sources.strip()
+        if raw == "all":
+            selected = list(SOURCE_SPECS.keys())
+        elif raw == "live":
+            selected = list(LIVE_SOURCES)
+        else:
+            selected = [s.strip() for s in raw.split(",") if s.strip()]
+    else:
+        selected = [str(s).strip() for s in sources if str(s).strip()]
+
+    # Deduplicar preservando orden
+    deduped = list(dict.fromkeys(selected))
+    if not deduped:
+        raise ValueError("Debe especificar al menos una fuente válida.")
+    invalid = [s for s in deduped if s not in SOURCE_SPECS]
+    if invalid:
+        raise ValueError(f"Fuentes desconocidas: {invalid}. Disponibles: {list(SOURCE_SPECS.keys())}")
+    return deduped
+
+
+def _read_status_file(status_file: Path) -> dict[str, Any]:
+    if not status_file.is_file():
+        return {}
+    try:
+        data = json.loads(status_file.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+        logging.warning("Archivo de estado %s no contiene un objeto JSON; se reiniciará.", status_file)
+        return {}
+    except Exception as exc:
+        logging.warning("No se pudo leer archivo de estado previo %s (%s); se reiniciará.", status_file, exc)
+        return {}
+
+
+def _write_status_file_atomic(status_file: Path, payload: dict[str, Any]) -> None:
+    status_file.parent.mkdir(parents=True, exist_ok=True)
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2).replace("\r\n", "\n").replace("\r", "\n")
+    if not serialized.endswith("\n"):
+        serialized += "\n"
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=status_file.parent,
+            prefix=f".{status_file.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as fh:
+            tmp_path = Path(fh.name)
+            fh.write(serialized)
+            fh.flush()
+        os.replace(tmp_path, status_file)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _extract_single_source(
+    slug: str,
+    *,
+    start_year: int,
+    end_dt: datetime.datetime,
+    mode: str,
+    captured_at: str,
+    log_date: str,
+    connect_timeout: float,
+    read_timeout: float,
+    retries: int,
+    bundles_root: Path,
+    prev_entry: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    spec = SOURCE_SPECS[slug]
+    bundle_dir = bundles_root / slug
+    existing_csv = bundle_dir / "data" / f"{spec.resource_name}.csv"
+    t0 = time.monotonic()
+    meta: dict[str, Any] = {}
+
+    try:
+        with requests.Session() as session:
+            if slug == "gcmt":
+                df, meta = extract_gcmt(
+                    start_year,
+                    mode,
+                    existing_csv,
+                    captured_at,
+                    end_dt=end_dt,
+                    connect_timeout=connect_timeout,
+                    read_timeout=read_timeout,
+                    retries=retries,
+                    session=session,
+                    meta_out=meta,
+                )
+            elif slug == "csn_cl":
+                df, meta = extract_csn_zenodo(
+                    start_year,
+                    mode,
+                    existing_csv,
+                    captured_at,
+                    connect_timeout=connect_timeout,
+                    read_timeout=read_timeout,
+                    retries=retries,
+                    session=session,
+                    meta_out=meta,
+                )
+            else:
+                df, meta = extract_fdsn_source(
+                    slug,
+                    start_year=start_year,
+                    end_dt=end_dt,
+                    mode=mode,
+                    existing_csv=existing_csv,
+                    captured_at=captured_at,
+                    connect_timeout=connect_timeout,
+                    read_timeout=read_timeout,
+                    retries=retries,
+                    session=session,
+                    meta_out=meta,
+                )
+
+        should_write_bundle = not (
+            meta.get("skipped_unchanged")
+            and (bundle_dir / "data" / "datapackage.yaml").is_file()
+            and (bundle_dir / "index.md").is_file()
+        )
+        if should_write_bundle:
+            save_and_build_bundle(
+                slug,
+                df,
+                generated_at=captured_at,
+                log_date=log_date,
+                bundles_root=bundles_root,
+            )
+
+        duration_sec = round(time.monotonic() - t0, 3)
+        recovered = prev_entry.get("status") == "failed"
+        if recovered:
+            logging.info("[%s] Fuente recuperada tras caída previa (%s).", slug, prev_entry.get("stale_since_utc"))
+
+        entry: dict[str, Any] = {
+            "status": "ok",
+            "error_category": None,
+            "error_message": None,
+            "last_attempt_utc": captured_at,
+            "last_success_utc": captured_at,
+            "stale_since_utc": None,
+            "consecutive_failures": 0,
+            "recovered_from_outage": recovered,
+            "window_start": meta.get("window_start"),
+            "window_end": meta.get("window_end"),
+            "fetched_rows": int(meta.get("fetched_rows", 0)),
+            "new_rows": int(meta.get("new_rows", 0)),
+            "total_rows": int(len(df)),
+            "latest_event_utc": _latest_event_iso_from_df(df),
+            "duration_sec": duration_sec,
+        }
+        return slug, entry
+
+    except Exception as exc:
+        duration_sec = round(time.monotonic() - t0, 3)
+        category = classify_error(exc)
+        err_msg = _format_error_message(exc)
+        logging.error(
+            "[%s] Fallo aislado en extracción (%s, %.2fs): %s — bundle local intacto.",
+            slug,
+            category,
+            duration_sec,
+            err_msg,
+        )
+
+        prev_failed = prev_entry.get("status") == "failed"
+        stale_since = (
+            prev_entry.get("stale_since_utc")
+            if prev_failed and prev_entry.get("stale_since_utc")
+            else captured_at
+        )
+        consecutive_failures = int(prev_entry.get("consecutive_failures") or 0) + 1
+
+        total_rows = prev_entry.get("total_rows")
+        latest_event_utc = prev_entry.get("latest_event_utc")
+        if total_rows is None or latest_event_utc is None:
+            disk_rows, _, disk_latest = _inspect_existing_csv(existing_csv)
+            if total_rows is None:
+                total_rows = disk_rows
+            if latest_event_utc is None:
+                latest_event_utc = disk_latest
+
+        entry = {
+            "status": "failed",
+            "error_category": category,
+            "error_message": err_msg,
+            "last_attempt_utc": captured_at,
+            "last_success_utc": prev_entry.get("last_success_utc"),
+            "stale_since_utc": stale_since,
+            "consecutive_failures": consecutive_failures,
+            "recovered_from_outage": False,
+            "window_start": meta.get("window_start"),
+            "window_end": meta.get("window_end"),
+            "fetched_rows": 0,
+            "new_rows": 0,
+            "total_rows": total_rows,
+            "latest_event_utc": latest_event_utc,
+            "duration_sec": duration_sec,
+        }
+        return slug, entry
+
+
+def run_extraction(
+    *,
+    sources: str | list[str] = "all",
+    mode: str = "incremental",
+    start_year: int = 2009,
+    workers: int = DEFAULT_WORKERS,
+    connect_timeout: float = DEFAULT_CONNECT_TIMEOUT,
+    read_timeout: float = DEFAULT_READ_TIMEOUT,
+    retries: int = DEFAULT_RETRIES,
+    status_file: Path | str | None = None,
+    strict_fail: bool = False,
+    bundles_root: Path | None = None,
+    now_utc: datetime.datetime | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Ejecuta extracción paralela con aislamiento por fuente y genera reporte estructurado.
+
+    Retorna `(exit_code, status_report)` donde `exit_code` es:
+      - 0: todas las fuentes seleccionadas tuvieron éxito
+      - 2: éxito parcial (al menos una fuente ok y al menos una fallida; 1 si strict_fail=True)
+      - 1: fallo total (todas las fuentes seleccionadas fallaron)
+    """
+    selected = resolve_sources(sources)
+    base_bundles = bundles_root if bundles_root is not None else (REPO_ROOT / "bundles")
+    resolved_status_file = (
+        Path(status_file)
+        if status_file is not None
+        else (REPO_ROOT / "pipelines" / "sync_status.json")
+    )
+
+    run_dt = _ensure_utc(now_utc) if now_utc is not None else datetime.datetime.now(datetime.timezone.utc)
+    captured_at = _format_utc_iso(run_dt)
+    log_date = run_dt.strftime("%Y-%m-%d")
+
+    prev_report = _read_status_file(resolved_status_file)
+    prev_sources_raw = prev_report.get("sources")
+    prev_sources: dict[str, dict[str, Any]] = (
+        {k: dict(v) for k, v in prev_sources_raw.items() if isinstance(v, dict)}
+        if isinstance(prev_sources_raw, dict)
+        else {}
+    )
+
+    max_workers = max(1, min(int(workers), len(selected)))
+    results_by_slug: dict[str, dict[str, Any]] = {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        future_to_slug = {
+            executor.submit(
+                _extract_single_source,
+                slug,
+                start_year=start_year,
+                end_dt=run_dt,
+                mode=mode,
+                captured_at=captured_at,
+                log_date=log_date,
+                connect_timeout=connect_timeout,
+                read_timeout=read_timeout,
+                retries=retries,
+                bundles_root=base_bundles,
+                prev_entry=prev_sources.get(slug, {}),
+            ): slug
+            for slug in selected
+        }
+        for future in concurrent.futures.as_completed(future_to_slug):
+            slug = future_to_slug[future]
+            try:
+                res_slug, entry = future.result()
+                results_by_slug[res_slug] = entry
+            except Exception as exc:
+                # Red de seguridad extrema en caso de error inesperado fuera del try/except interno
+                logging.exception("[%s] Error inesperado en executor: %s", slug, exc)
+                prev_entry = prev_sources.get(slug, {})
+                prev_failed = prev_entry.get("status") == "failed"
+                results_by_slug[slug] = {
+                    "status": "failed",
+                    "error_category": classify_error(exc),
+                    "error_message": _format_error_message(exc),
+                    "last_attempt_utc": captured_at,
+                    "last_success_utc": prev_entry.get("last_success_utc"),
+                    "stale_since_utc": (
+                        prev_entry.get("stale_since_utc")
+                        if prev_failed and prev_entry.get("stale_since_utc")
+                        else captured_at
+                    ),
+                    "consecutive_failures": int(prev_entry.get("consecutive_failures") or 0) + 1,
+                    "recovered_from_outage": False,
+                    "window_start": None,
+                    "window_end": None,
+                    "fetched_rows": 0,
+                    "new_rows": 0,
+                    "total_rows": prev_entry.get("total_rows"),
+                    "latest_event_utc": prev_entry.get("latest_event_utc"),
+                    "duration_sec": 0.0,
+                }
+
+    sources_succeeded = [s for s in selected if results_by_slug[s]["status"] == "ok"]
+    sources_failed = [s for s in selected if results_by_slug[s]["status"] != "ok"]
+
+    if not sources_failed:
+        overall_status = "ok"
+        exit_code = 0
+    elif sources_succeeded:
+        overall_status = "partial_failure"
+        exit_code = 1 if strict_fail else 2
+    else:
+        overall_status = "total_failure"
+        exit_code = 1
+
+    # Preservar claves previas (p. ej. "consolidation") y fuentes no seleccionadas en esta ejecución.
+    merged_sources = dict(prev_sources)
+    for slug in selected:
+        merged_sources[slug] = results_by_slug[slug]
+
+    report: dict[str, Any] = {
+        k: v
+        for k, v in prev_report.items()
+        if k
+        not in {
+            "schema_version",
+            "updated_at_utc",
+            "mode",
+            "overall_status",
+            "sources_requested",
+            "sources_succeeded",
+            "sources_failed",
+            "sources",
+        }
+    }
+    status_report: dict[str, Any] = {
+        "schema_version": STATUS_SCHEMA_VERSION,
+        "updated_at_utc": captured_at,
+        "mode": mode,
+        "overall_status": overall_status,
+        "sources_requested": selected,
+        "sources_succeeded": sources_succeeded,
+        "sources_failed": sources_failed,
+        "sources": merged_sources,
+    }
+    status_report.update(report)
+
+    _write_status_file_atomic(resolved_status_file, status_report)
+    logging.info(
+        "Resumen extracción [%s]: ok=%s, fallidas=%s (exit=%d, estado=%s)",
+        overall_status,
+        sources_succeeded,
+        sources_failed,
+        exit_code,
+        resolved_status_file,
+    )
+    return exit_code, status_report
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Extractor multi-fuente de catálogos sísmicos abiertos (FDSNWS / Zenodo / GCMT) en bundles ODKN v0.4."
+        description="Extractor multi-fuente resiliente de catálogos sísmicos abiertos (FDSNWS / Zenodo / GCMT) en bundles ODKN v0.4."
     )
     parser.add_argument(
         "--sources",
@@ -648,40 +1427,60 @@ def main() -> None:
         default=2009,
         help="Año inicial de cobertura histórica (por defecto 2009, alineado con OSC).",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"Número máximo de hilos en paralelo por fuente (por defecto {DEFAULT_WORKERS}).",
+    )
+    parser.add_argument(
+        "--connect-timeout",
+        type=float,
+        default=DEFAULT_CONNECT_TIMEOUT,
+        help=f"Timeout de conexión HTTP en segundos (por defecto {DEFAULT_CONNECT_TIMEOUT:g}).",
+    )
+    parser.add_argument(
+        "--read-timeout",
+        type=float,
+        default=DEFAULT_READ_TIMEOUT,
+        help=f"Timeout de lectura HTTP en segundos (por defecto {DEFAULT_READ_TIMEOUT:g}).",
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=DEFAULT_RETRIES,
+        help=f"Intentos HTTP totales por solicitud ante errores transitorios (por defecto {DEFAULT_RETRIES}).",
+    )
+    parser.add_argument(
+        "--status-file",
+        type=Path,
+        default=REPO_ROOT / "pipelines" / "sync_status.json",
+        help="Ruta del reporte JSON de estado de sincronización (por defecto pipelines/sync_status.json).",
+    )
+    parser.add_argument(
+        "--strict-fail",
+        action="store_true",
+        help="Si se activa, retorna código de salida 1 (en lugar de 2) ante cualquier fallo parcial.",
+    )
+    return parser
 
-    if args.sources == "all":
-        selected = list(SOURCE_SPECS.keys())
-    elif args.sources == "live":
-        selected = ["usgs", "emsc", "gfz", "usp_br", "isc", "gcmt"]
-    else:
-        selected = [s.strip() for s in args.sources.split(",") if s.strip()]
-        invalid = [s for s in selected if s not in SOURCE_SPECS]
-        if invalid:
-            raise ValueError(f"Fuentes desconocidas: {invalid}. Disponibles: {list(SOURCE_SPECS.keys())}")
 
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    captured_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-    log_date = now_utc.strftime("%Y-%m-%d")
-
-    for slug in selected:
-        spec = SOURCE_SPECS[slug]
-        existing_csv = REPO_ROOT / "bundles" / slug / "data" / f"{spec.resource_name}.csv"
-        if slug == "gcmt":
-            df = extract_gcmt(args.start_year, args.mode, existing_csv, captured_at)
-        elif slug == "csn_cl":
-            df = extract_csn_zenodo(args.start_year, args.mode, existing_csv, captured_at)
-        else:
-            df = extract_fdsn_source(
-                slug,
-                start_year=args.start_year,
-                end_dt=now_utc,
-                mode=args.mode,
-                existing_csv=existing_csv,
-                captured_at=captured_at,
-            )
-        save_and_build_bundle(slug, df, generated_at=captured_at, log_date=log_date)
+def main(argv: list[str] | None = None) -> int:
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+    exit_code, _ = run_extraction(
+        sources=args.sources,
+        mode=args.mode,
+        start_year=args.start_year,
+        workers=args.workers,
+        connect_timeout=args.connect_timeout,
+        read_timeout=args.read_timeout,
+        retries=args.retries,
+        status_file=args.status_file,
+        strict_fail=args.strict_fail,
+    )
+    return exit_code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

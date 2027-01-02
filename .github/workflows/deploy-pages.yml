@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Sync Open Seismic Sources & Consolidate"
+    types:
+      - completed
 
 permissions:
   contents: read
@@ -18,24 +23,70 @@ concurrency:
 jobs:
   build:
     name: Sincronizar datos y compilar sitio Astro 5
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion != 'cancelled' &&
+       github.event.workflow_run.conclusion != 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      should_deploy: ${{ steps.check_deploy.outputs.should_deploy }}
     steps:
       - name: Checkout repositorio sismos
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
           persist-credentials: false
 
+      - name: Determinar si corresponde redesplegar GitHub Pages
+        id: check_deploy
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$EVENT_NAME" != "workflow_run" ]; then
+            echo "Evento ${EVENT_NAME}: despliegue habilitado."
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CURRENT_SHA="$(git rev-parse HEAD)"
+          echo "workflow_run head_sha=${WORKFLOW_RUN_HEAD_SHA} | main HEAD=${CURRENT_SHA}"
+          if [ -n "$WORKFLOW_RUN_HEAD_SHA" ] && [ "$CURRENT_SHA" = "$WORKFLOW_RUN_HEAD_SHA" ]; then
+            echo "Sin commits nuevos en main tras la sincronización (posible fallo total o sin novedades); se omite el redespliegue."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          OVERALL_STATUS="$(python3 -c '
+          import json, pathlib
+          p = pathlib.Path("pipelines/sync_status.json")
+          if p.exists():
+              print(json.loads(p.read_text(encoding="utf-8")).get("overall_status", ""))
+          ')"
+          if [ "$OVERALL_STATUS" = "total_failure" ]; then
+            echo "pipelines/sync_status.json indica total_failure; se omite el redespliegue."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Nuevos datos confirmados en main (overall_status=${OVERALL_STATUS:-n/a}); despliegue habilitado."
+          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+
       - name: Configurar GitHub Pages
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         id: pages
         uses: actions/configure-pages@v5
 
       - name: Configurar uv (Python)
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
 
       - name: Configurar Node.js 22
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -43,14 +94,17 @@ jobs:
           cache-dependency-path: dashboard/package-lock.json
 
       - name: Sincronizar datos en modo solo lectura (bundles/ -> dashboard/public/data/)
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         run: |
           uv run --with pandas --with pyarrow --with numpy --with shapely python3 dashboard/scripts/sync_data.py
 
       - name: Instalar dependencias del explorador web
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         working-directory: dashboard
         run: npm ci
 
       - name: Compilar sitio estático Astro 5
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         working-directory: dashboard
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
@@ -58,17 +112,20 @@ jobs:
         run: npm run build
 
       - name: Publicar paquetes ODKN junto al explorador público (base_uri canónico)
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         run: |
           cp -r bundles dashboard/dist/bundles
           cp bundles.yaml dashboard/dist/bundles.yaml
 
       - name: Subir artefacto para GitHub Pages
+        if: steps.check_deploy.outputs.should_deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dashboard/dist
 
   deploy:
     name: Desplegar en GitHub Pages
+    if: needs.build.outputs.should_deploy == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
