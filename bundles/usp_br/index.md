@@ -22,7 +22,7 @@ Bundle ODKN v0.4 autónomo de eventos sísmicos extraídos de **Centro de Sismol
 
 ## Datasets
 
-* [Sismología Cuadrante Bolivia — Centro de Sismologia da USP / RSBR (Brasil)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`6,807` eventos, `2009-06-15` a `2026-12-18`) en CSV y Parquet.
+* [Sismología Cuadrante Bolivia — Centro de Sismologia da USP / RSBR (Brasil)](datasets/eventos_sismicos.md) - Catálogo normalizado FDSN (`6,808` eventos, `2009-06-15` a `2026-12-30`) en CSV y Parquet.
 
 ## Variables
 

@@ -17,7 +17,7 @@ sources:
     title: "Registro Maestro de Bundles ODKN (bundles.yaml)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-31T12:39:19Z"
+  at: "2027-01-02T01:33:17Z"
 x-odkn:
   relations:
     - predicate: skos:related
@@ -48,6 +48,12 @@ La consolidación ejecutada por `pipelines/consolidate.py` agrupa las soluciones
 
 - Ningún evento consolidado pierde su procedencia: cada fila de `sismos_consolidado` declara `fuentes_lista`, `subagencias_contribuyentes` (preservando aportes de `CSN`/`GUC`, `IGP`/`LIM`, `INPRES`/`SJA` dentro de EMSC/ISC), `licencias_involucradas` y `atribucion_fuentes`.
 - La tabla puente `sismos_fuentes_enlace` preserva el 100 % de los registros originales (`evento_consolidado_id`, `agencia_codigo`, `evento_id_agencia`, `contribuyente_original`, `licencia_origen`), y se une en 3FN por `agencia_codigo` con [Agencias Sísmicas y Atribución Institucional](../classifications/agencias_atribucion.md) para reconstruir los enlaces oficiales y los textos completos de cita institucional sin duplicar cadenas repetitivas.
+
+## 4. Re-triangulación Incremental y Tolerancia a Fallos de Fuentes
+
+- **Aislamiento ante indisponibilidad temporal:** cuando una agencia externa falla o excede los tiempos de espera de red, la extracción persiste de forma atómica únicamente los bundles que completaron sin errores y conserva intacto en disco el último snapshot válido de la fuente caída, evitando cualquier pérdida de datos históricos.
+- **Re-clustering determinístico completo:** cada ejecución de `pipelines/consolidate.py` reconstruye el grafo Union-Find sobre la totalidad de los bundles disponibles en disco. Cuando una fuente previamente fuera de línea se restablece y recupera la ventana temporal pendiente, sus registros se fusionan automáticamente con los eventos que habían quedado respaldados por menos agencias: incrementan `n_fuentes`, recalculan las estadísticas de consenso y dispersión, y promueven la solución hipocentral o la magnitud preferida según la jerarquía de la sección 2 (p. ej. actualización a `Mw` de `gfz` o `gcmt`).
+- **Auditoría de diferencias de re-triangulación:** antes de sobrescribir las tablas del catálogo consolidado, el consolidador toma una instantánea de los enlaces previos `(agencia_codigo, evento_id_agencia)` y cuantifica el delta neto de eventos físicos, enlaces añadidos por agencia, eventos existentes que ganaron nuevas agencias y eventos cuya magnitud preferida fue promovida.
 
 [^dp-cons]: Contratos de Plano 0 del catálogo consolidado en `/data/datapackage.yaml`.
 [^repo-bundles]: Registro maestro de bundles en `bundles.yaml` del repositorio `andres-chirinos/sismos`.

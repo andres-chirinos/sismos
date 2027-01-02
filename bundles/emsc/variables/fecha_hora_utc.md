@@ -16,7 +16,7 @@ sources:
     title: "European-Mediterranean Seismological Centre (EMSC / CSEM)"
 generated:
   by: "antigravity/odkn-v0.4"
-  at: "2026-12-31T12:38:47Z"
+  at: "2027-01-02T01:32:13Z"
 x-odkn:
   relations:
     - predicate: skos:related

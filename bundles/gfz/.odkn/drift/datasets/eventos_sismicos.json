@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-31T12:39:31Z",
+  "checked_at": "2027-01-02T01:34:12Z",
   "concept_id": "datasets/eventos_sismicos",
   "distributions": [
     {
@@ -9,7 +9,7 @@
           "end": "2026-12-30T13:08:42Z",
           "start": "2009-01-01T23:10:00Z"
         },
-        "profiled_at": "2026-12-31T12:39:31Z",
+        "profiled_at": "2027-01-02T01:34:12Z",
         "row_count": 5790
       },
       "target_ref": "data/fdsn_events.csv",
